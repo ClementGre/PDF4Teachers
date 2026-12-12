@@ -14,8 +14,10 @@ public class GradingPrompt {
         return Prompts.load("grading-system.txt");
     }
     
-    public static String user(List<ScaleLine> lines, String answerKey, int imageCount){
+    /** instructions: the teacher's own grading rules, may be blank. */
+    public static String user(List<ScaleLine> lines, String answerKey, int imageCount, String instructions){
         String scale = lines.stream().map(line -> line.id() + " | " + line.path() + " | " + line.total()).collect(Collectors.joining("\n"));
-        return Prompts.load("grading-user.txt", Map.of("images", String.valueOf(imageCount), "bareme", scale, "corrige", answerKey));
+        String rules = instructions.isBlank() ? "" : Prompts.load("grading-instructions.txt", Map.of("consignes", instructions.strip()));
+        return Prompts.load("grading-user.txt", Map.of("images", String.valueOf(imageCount), "bareme", scale, "corrige", answerKey, "consignes", rules));
     }
 }

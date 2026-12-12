@@ -23,6 +23,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.paint.Color;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +44,7 @@ public class GradingAssistant {
         }
         long alreadyFilled = leaves.stream().filter(item -> item.getCore().getValue() != -1).count();
         String replaced = alreadyFilled > 0 ? TR.tr("aiGrading.confirm.replaced", (int) alreadyFilled) : null;
-        if(!askWithAnswerKey(TR.tr("aiGrading.confirm.header"), replaced, TR.tr("aiGrading.confirm.sentTo", Main.settings.aiUrl.getValue()))) return;
+        if(!askWithAnswerKey(TR.tr("aiGrading.confirm.header"), replaced, TR.tr("aiGrading.confirm.sentTo", Main.settings.aiUrl.getValue()), true)) return;
 
         List<ScaleLine> lines = new ArrayList<>();
         Map<Integer, Double> totals = new HashMap<>();
@@ -59,7 +60,9 @@ public class GradingAssistant {
             String key = PdfMaterial.answerKeyText(answerKey);
             List<PdfMaterial.PageImage> images = PdfMaterial.renderImages(copy);
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
-            String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size()),
+            File rules = instructionsFile();
+            String instructions = rules == null ? "" : Files.readString(rules.toPath());
+            String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions),
                     images.stream().map(PdfMaterial.PageImage::jpeg).toList());
             return GradingResponse.parse(answer, totals, images.size()).withPagePositions(images.stream().map(PdfMaterial.PageImage::area).toList());
         }, response -> apply(leaves, response));
@@ -67,7 +70,7 @@ public class GradingAssistant {
 
     /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */
     private static void offerScaleFromAnswerKey(){
-        if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()))) return;
+        if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()), false)) return;
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         AlbertClient client = newClient();
         BackgroundCall.run(TR.tr("aiGrading.scale.loading"), cancelled ->
@@ -121,12 +124,14 @@ public class GradingAssistant {
     }
 
     /** Confirmation dialog with the answer key and the address. False if cancelled. */
-    private static boolean askWithAnswerKey(String header, String warning, String sentTo){
+    private static boolean askWithAnswerKey(String header, String warning, String sentTo, boolean withInstructions){
         while(true){
             File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
             boolean hasKey = !MainWindow.userData.aiAnswerKeyPath.isBlank() && answerKey.isFile();
 
             StringBuilder details = new StringBuilder(hasKey ? TR.tr("aiGrading.confirm.answerKey", answerKey.getName()) : TR.tr("aiGrading.confirm.noAnswerKey"));
+            File rules = instructionsFile();
+            if(withInstructions) details.append("\n").append(rules != null ? TR.tr("aiGrading.confirm.instructions", rules.getName()) : TR.tr("aiGrading.confirm.noInstructions"));
             if(warning != null) details.append("\n\n").append(warning);
             details.append("\n\n").append(sentTo);
             if(AlbertClient.isUnencryptedRemote(Main.settings.aiUrl.getValue())) details.append("\n\n").append(TR.tr("aiGrading.confirm.unencrypted"));
@@ -134,15 +139,28 @@ public class GradingAssistant {
             CustomAlert alert = new CustomAlert(Alert.AlertType.CONFIRMATION, TR.tr("aiGrading.title"), header, details.toString());
             ButtonType run = alert.addDefaultButton(TR.tr("aiGrading.confirm.run"));
             ButtonType change = alert.addButton(TR.tr("aiGrading.confirm.changeAnswerKey"), ButtonPosition.OTHER_LEFT);
+            ButtonType instructions = !withInstructions ? null : alert.addButton(TR.tr(rules != null ? "aiGrading.confirm.removeInstructions" : "aiGrading.confirm.addInstructions"), ButtonPosition.OTHER_LEFT);
             alert.addCancelButton(ButtonPosition.CLOSE);
             alert.getDialogPane().lookupButton(run).setDisable(!hasKey);
 
             ButtonType result = alert.getShowAndWait();
             if(result == run) return true;
+            if(result != null && result == instructions){
+                File chosen = rules != null ? null : FilesChooserManager.showFileDialog(FilesChooserManager.SyncVar.LAST_OPEN_DIR,
+                        TR.tr("aiGrading.confirm.instructionsFiles"), "*.txt", "*.md");
+                MainWindow.userData.aiInstructionsPath = chosen == null ? "" : chosen.getAbsolutePath();
+                continue;
+            }
             if(result != change) return false;
             File chosen = FilesChooserManager.showPDFFileDialog(FilesChooserManager.SyncVar.LAST_OPEN_DIR);
             if(chosen != null) MainWindow.userData.aiAnswerKeyPath = chosen.getAbsolutePath();
         }
+    }
+
+    /** The teacher's grading rules file, or null if none is chosen or it is gone. */
+    private static File instructionsFile(){
+        File file = new File(MainWindow.userData.aiInstructionsPath);
+        return MainWindow.userData.aiInstructionsPath.isBlank() || !file.isFile() ? null : file;
     }
 
     private static void apply(List<GradeTreeItem> leaves, GradingResponse response){

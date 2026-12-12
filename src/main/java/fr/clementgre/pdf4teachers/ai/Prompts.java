@@ -22,7 +22,7 @@ class Prompts {
     
     /** Replaces each {key} in one pass, so inserted values are left as is. */
     static String load(String name, Map<String, String> values){
-        return PLACEHOLDER.matcher(load(name)).replaceAll(match -> Matcher.quoteReplacement(values.getOrDefault(match.group(1), match.group())));
+        return PLACEHOLDER.matcher(load(name)).replaceAll(match -> Matcher.quoteReplacement(values.getOrDefault(match.group(1), match.group()))).stripTrailing();
     }
     
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\w+)}");

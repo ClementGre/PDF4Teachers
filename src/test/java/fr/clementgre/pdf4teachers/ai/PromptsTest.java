@@ -17,13 +17,13 @@ class PromptsTest {
     
     @Test
     void fillsPlaceholders(){
-        String prompt = Prompts.load("grading-user.txt", Map.of("images", "3", "bareme", "0 | QCM | 4.0", "corrige", "CORRIGÉ"));
+        String prompt = Prompts.load("grading-user.txt", Map.of("images", "3", "bareme", "0 | QCM | 4.0", "corrige", "CORRIGÉ", "consignes", ""));
         assertEquals("La copie est envoyée en 3 images, dans l'ordre.\n\nBarème (identifiant | ligne | total) :\n0 | QCM | 4.0\n\nCorrigé :\nCORRIGÉ", prompt);
     }
     
     @Test
     void doesNotReplaceInsideInsertedValues(){
-        String prompt = Prompts.load("grading-user.txt", Map.of("images", "2", "bareme", "{corrige}", "corrige", "d = {\"a\": 1} {images}"));
+        String prompt = Prompts.load("grading-user.txt", Map.of("images", "2", "bareme", "{corrige}", "corrige", "d = {\"a\": 1} {images}", "consignes", ""));
         assertTrue(prompt.contains("total) :\n{corrige}\n"));
         assertTrue(prompt.endsWith("d = {\"a\": 1} {images}"));
     }

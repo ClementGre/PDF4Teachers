@@ -13,11 +13,20 @@ class GradingPromptTest {
     
     @Test
     void userPromptListsLinesThenAnswerKey(){
-        String u = GradingPrompt.user(List.of(new ScaleLine(0, "Ex 1 > a", 0.5), new ScaleLine(1, "Ex 2", 3.5)), "CORRIGÉ X", 3);
+        String u = GradingPrompt.user(List.of(new ScaleLine(0, "Ex 1 > a", 0.5), new ScaleLine(1, "Ex 2", 3.5)), "CORRIGÉ X", 3, "");
         assertTrue(u.contains("0 | Ex 1 > a | 0.5"));
         assertTrue(u.contains("1 | Ex 2 | 3.5"));
         assertTrue(u.indexOf("Ex 2") < u.indexOf("CORRIGÉ X"));
         assertTrue(u.contains("3 images"));
+    }
+    
+    @Test
+    void addsTheTeachersInstructionsWhenGiven(){
+        List<ScaleLine> lines = List.of(new ScaleLine(0, "QCM", 4));
+        String with = GradingPrompt.user(lines, "CORRIGÉ", 2, "Seul le trou est noté.");
+        assertTrue(with.contains("Seul le trou est noté."));
+        assertTrue(with.indexOf("CORRIGÉ") < with.indexOf("Seul le trou est noté."));
+        assertFalse(GradingPrompt.user(lines, "CORRIGÉ", 2, "  ").contains("Consignes"));
     }
     
     @Test

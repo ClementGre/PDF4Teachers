@@ -53,6 +53,8 @@ public class UserData {
     
     @UserDataObject(path = "ai.answerKeyPath")
     public String aiAnswerKeyPath = "";
+    @UserDataObject(path = "ai.instructionsPath")
+    public String aiInstructionsPath = "";
     
     @UserDataObject(path = "mainScreen.multiPagesMode")
     public boolean multiPagesMode;
