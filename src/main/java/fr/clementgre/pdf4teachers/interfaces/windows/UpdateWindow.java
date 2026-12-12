@@ -37,7 +37,7 @@ public class UpdateWindow extends AlternativeWindow<VBox> {
         String parsedVersion = null;
         HttpURLConnection con = null;
         try{
-            URL url = new URL("https://api.github.com/repos/clementgre/PDF4Teachers/tags");
+            URL url = new URL("https://api.github.com/repos/obook/PDF4Teachers/tags");
             con = (HttpURLConnection) url.openConnection();
             con.setDoOutput(true);
             con.setRequestProperty("Content-Type", "application/json; utf-8");
@@ -73,7 +73,7 @@ public class UpdateWindow extends AlternativeWindow<VBox> {
         String parsedDescription = null;
         con = null;
         try{
-            URL url = new URL("https://api.github.com/repos/clementgre/PDF4Teachers/releases/tags/" + parsedVersion);
+            URL url = new URL("https://api.github.com/repos/obook/PDF4Teachers/releases/tags/" + parsedVersion);
             
             con = (HttpURLConnection) url.openConnection();
             con.setDoOutput(true);
@@ -123,7 +123,7 @@ public class UpdateWindow extends AlternativeWindow<VBox> {
         ////////// GET LAST RELEASE WITHOUT PRE ////////// (isn't up to date && last is pre -> find the latest non-pre version)
         con = null;
         try{
-            URL url = new URL("https://api.github.com/repos/clementgre/PDF4Teachers/releases/latest");
+            URL url = new URL("https://api.github.com/repos/obook/PDF4Teachers/releases/latest");
             
             con = (HttpURLConnection) url.openConnection();
             con.setDoOutput(true);
@@ -222,7 +222,7 @@ public class UpdateWindow extends AlternativeWindow<VBox> {
                 platform = "MacOSX-Aarch64";
             }
         }
-        String url = "https://github.com/ClementGre/PDF4Teachers/releases/download/" +
+        String url = "https://github.com/obook/PDF4Teachers/releases/download/" +
                 UpdateWindow.version + "/PDF4Teachers-" + platform + "-" + UpdateWindow.version + "." + extension;
         
         Button maj = new Button(TR.tr("updateWindow.buttons.directDownload"));
