@@ -6,14 +6,17 @@ import java.util.Map;
 
 /** Grade scale read by the model from the answer key: exercises, each with optional questions (two levels at most). */
 public class GradeScaleProposal {
-    
+
     /** total is the model's declared total; for an exercise with questions, the app computes the sum itself. */
     public record Line(String name, double total, List<Line> questions) {
         public double effectiveTotal(){
             return questions.isEmpty() ? total : questions.stream().mapToDouble(Line::total).sum();
         }
     }
-    
+
+    /** An exercise whose questions do not add up to the total the answer key gives it. */
+    public record Mismatch(String name, double declared, double sum) {}
+
     public static String system(){
         return """
                 Tu reçois le corrigé d'une évaluation, avec son barème (les points sont souvent entre crochets).
@@ -23,7 +26,7 @@ public class GradeScaleProposal {
                 Réponds uniquement par un objet JSON, sans autre texte :
                 {"lignes": [{"nom": "Exercice 1", "total": 4, "questions": [{"nom": "a", "total": 1}, ...]}, ...]}""";
     }
-    
+
     public static List<Line> parse(String modelText){
         List<Line> lines = new ArrayList<>();
         if(GradingResponse.loadJson(modelText).get("lignes") instanceof List<?> items){
@@ -34,26 +37,25 @@ public class GradeScaleProposal {
                     for(Object questionItem : questionItems){
                         if(!(questionItem instanceof Map<?, ?> question)) continue;
                         Double total = positive(question.get("total"));
-                        if(total != null) questions.add(new Line(name(question.get("nom"), questions.size() + 1), total, List.of()));
+                        if(total != null) questions.add(new Line(name(question.get("nom"), questions), total, List.of()));
                     }
                 }
                 Double declared = positive(exercise.get("total"));
                 double total = declared != null ? declared : questions.stream().mapToDouble(Line::total).sum();
-                if(total > 0) lines.add(new Line(name(exercise.get("nom"), lines.size() + 1), total, List.copyOf(questions)));
+                if(total > 0) lines.add(new Line(name(exercise.get("nom"), lines), total, List.copyOf(questions)));
             }
         }
         if(lines.isEmpty()) throw new IllegalArgumentException("No grade scale in the model answer: " + modelText);
         return lines;
     }
-    
-    /** "name|declared total|sum of questions" for each exercise whose questions do not add up to its declared total. */
-    public static List<String> sumMismatches(List<Line> lines){
+
+    public static List<Mismatch> sumMismatches(List<Line> lines){
         return lines.stream()
                 .filter(line -> !line.questions().isEmpty() && Math.abs(line.total() - line.effectiveTotal()) > 0.001)
-                .map(line -> line.name() + "|" + format(line.total()) + "|" + format(line.effectiveTotal()))
+                .map(line -> new Mismatch(line.name(), line.total(), line.effectiveTotal()))
                 .toList();
     }
-    
+
     public static String preview(List<Line> lines){
         StringBuilder text = new StringBuilder();
         for(Line line : lines){
@@ -64,20 +66,30 @@ public class GradeScaleProposal {
         }
         return text.append("Total /").append(format(lines.stream().mapToDouble(Line::effectiveTotal).sum())).toString();
     }
-    
+
     /** French number: 3,5 and 4 (not 4,0). */
     public static String format(double number){
         return number == Math.rint(number) ? String.valueOf((long) number) : String.valueOf(number).replace('.', ',');
     }
-    
+
     private static Double positive(Object value){
         Double number = GradingResponse.toDouble(value);
         return number != null && number > 0 ? number : null;
     }
-    
-    // "\" separates levels in grade paths: it cannot appear in a name.
-    private static String name(Object value, int position){
+
+    /**
+     * The name, unique among its siblings: grade paths are made of names, so two lines with the same name would share
+     * a path. "\" separates levels in those paths: it cannot appear in a name.
+     */
+    private static String name(Object value, List<Line> siblings){
         String name = value == null ? "" : value.toString().replace("\\", "").trim();
-        return name.isEmpty() ? "Ligne " + position : name;
+        if(name.isEmpty()) name = "Ligne " + (siblings.size() + 1);
+        String unique = name;
+        for(int n = 2; isTaken(unique, siblings); n++) unique = name + " (" + n + ")";
+        return unique;
+    }
+
+    private static boolean isTaken(String name, List<Line> siblings){
+        return siblings.stream().anyMatch(line -> line.name().equals(name));
     }
 }

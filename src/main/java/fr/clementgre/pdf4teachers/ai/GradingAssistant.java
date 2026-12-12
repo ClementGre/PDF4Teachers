@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -78,9 +79,9 @@ public class GradingAssistant {
                 GradeScaleProposal.parse(client.complete(GradeScaleProposal.system(), PdfMaterial.answerKeyText(answerKey), List.of())),
                 lines -> {
             StringBuilder details = new StringBuilder(GradeScaleProposal.preview(lines));
-            for(String mismatch : GradeScaleProposal.sumMismatches(lines)){
-                String[] parts = mismatch.split("\\|");
-                details.append("\n\n").append(TR.tr("aiGrading.scale.warning.sum", parts[0], parts[1], parts[2]));
+            for(GradeScaleProposal.Mismatch mismatch : GradeScaleProposal.sumMismatches(lines)){
+                details.append("\n\n").append(TR.tr("aiGrading.scale.warning.sum", mismatch.name(),
+                        GradeScaleProposal.format(mismatch.declared()), GradeScaleProposal.format(mismatch.sum())));
             }
             CustomAlert preview = new CustomAlert(Alert.AlertType.CONFIRMATION, TR.tr("aiGrading.title"), TR.tr("aiGrading.scale.preview.header"), details.toString());
             ButtonType create = preview.addDefaultButton(TR.tr("aiGrading.scale.preview.create"));
@@ -150,6 +151,7 @@ public class GradingAssistant {
             StringBuilder details = new StringBuilder(hasKey ? TR.tr("aiGrading.confirm.answerKey", answerKey.getName()) : TR.tr("aiGrading.confirm.noAnswerKey"));
             if(warning != null) details.append("\n\n").append(warning);
             details.append("\n\n").append(sentTo);
+            if(AlbertClient.isUnencryptedRemote(Main.settings.aiUrl.getValue())) details.append("\n\n").append(TR.tr("aiGrading.confirm.unencrypted"));
 
             CustomAlert alert = new CustomAlert(Alert.AlertType.CONFIRMATION, TR.tr("aiGrading.title"), header, details.toString());
             ButtonType run = alert.addDefaultButton(TR.tr("aiGrading.confirm.run"));
@@ -177,23 +179,24 @@ public class GradingAssistant {
     private static <T> void inBackground(String loadingText, Work<T> work, Consumer<T> onDone){
         File document = MainWindow.mainScreen.document.getFile();
         LoadingAlert loading = new LoadingAlert(true, TR.tr("aiGrading.title"), loadingText);
-        // [0] cancelled by the teacher, [1] finished (closing the alert must not count as a cancel)
-        boolean[] state = new boolean[2];
+        // Set on the JavaFX thread, read on the worker: atomic for visibility across threads
+        AtomicBoolean cancelled = new AtomicBoolean();
+        AtomicBoolean finished = new AtomicBoolean(); // closing the alert ourselves must not count as a cancel
 
         Thread worker = new Thread(() -> {
             try{
-                T result = work.run(() -> state[0]);
+                T result = work.run(cancelled::get);
                 Platform.runLater(() -> {
-                    state[1] = true;
+                    finished.set(true);
                     loading.close();
-                    if(result == null || state[0] || !document.equals(MainWindow.mainScreen.document == null ? null : MainWindow.mainScreen.document.getFile())) return;
+                    if(result == null || cancelled.get() || !document.equals(MainWindow.mainScreen.document == null ? null : MainWindow.mainScreen.document.getFile())) return;
                     onDone.accept(result);
                 });
-            }catch(Exception e){
-                if(state[0]) return; // Cancelled: the interruption is expected
-                String message = errorMessage(e);
+            }catch(Throwable e){ // Errors too (out of memory on a big copy): the modal dialog must always close
+                if(cancelled.get()) return; // Cancelled: the interruption is expected
+                String message = e instanceof Exception exception ? errorMessage(exception) : e.toString();
                 Platform.runLater(() -> {
-                    state[1] = true;
+                    finished.set(true);
                     loading.close();
                     new ErrorAlert(TR.tr("aiGrading.error.header"), message, false).showAndWait();
                 });
@@ -202,8 +205,8 @@ public class GradingAssistant {
         worker.setDaemon(true);
 
         loading.setOnHidden(e -> {
-            if(state[1]) return;
-            state[0] = true;
+            if(finished.get()) return;
+            cancelled.set(true);
             worker.interrupt();
         });
         loading.show();
@@ -280,12 +283,12 @@ public class GradingAssistant {
             if(core.getPageNumber() != position.page()) core.switchPage(position.page());
             if(!leaf){ // An exercise sits in the margin, one line above its first question
                 core.setRealX(position.beforeStartX(page.toGridX(core.getBoundsWidth())));
-                int y = Math.max(Math.max(0, position.realY() - lineHeight(core, page)), nextFreeY.getOrDefault(position.page(), 0));
+                int y = onPage(Math.max(Math.max(0, position.realY() - lineHeight(core, page)), nextFreeY.getOrDefault(position.page(), 0)), lineHeight(core, page));
                 core.setRealY(y);
                 nextFreeY.put(position.page(), y + lineHeight(core, page));
                 continue;
             }
-            int y = Math.max(position.realY(), nextFreeY.getOrDefault(position.page(), 0));
+            int y = onPage(Math.max(position.realY(), nextFreeY.getOrDefault(position.page(), 0)), lineHeight(core, page));
             double gradeWidth = page.toGridX(core.getBoundsWidth());
             double markWidth = page.toGridX(markSize(core) * 0.8);
             int markX = Double.isNaN(position.end())
@@ -305,7 +308,7 @@ public class GradingAssistant {
             }
             PageRenderer page = MainWindow.mainScreen.document.getPage(anchor.page());
             if(core.getPageNumber() != anchor.page()) core.switchPage(anchor.page());
-            int y = nextFreeY.getOrDefault(anchor.page(), anchor.realY());
+            int y = onPage(nextFreeY.getOrDefault(anchor.page(), anchor.realY()), lineHeight(core, page));
             double markWidth = page.toGridX(markSize(core) * 0.8);
             markAndGrade(core, page, anchor.startX(), y, markWidth);
             String remark = response.remarks().get(idByGrade.get(core));
@@ -334,11 +337,17 @@ public class GradingAssistant {
     private static int remark(PageRenderer page, int x, int y, double startFraction, String remark){
         if(remark == null || remark.isBlank()) return 0;
         double maxWidthPercent = Math.max(15, Math.min(95, (0.99 - startFraction) * 100));
-        page.addElement(new TextElement(x, y, page.getPage(), true, remark, Color.RED, penFont(false, REMARK_SIZE), maxWidthPercent), true, UType.ELEMENT);
         // Estimate: about half the font size per character; the text node is not laid out yet
         double lineWidth = PageRenderer.PAGE_WIDTH * maxWidthPercent / 100;
         int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * REMARK_SIZE * 0.5 / lineWidth)));
-        return page.toGridY(lines * REMARK_SIZE * 1.3);
+        int height = page.toGridY(lines * REMARK_SIZE * 1.3);
+        page.addElement(new TextElement(x, onPage(y, height), page.getPage(), true, remark, Color.RED, penFont(false, REMARK_SIZE), maxWidthPercent), true, UType.ELEMENT);
+        return height;
+    }
+
+    /** y moved up if needed so that something of this height stays on the page. */
+    private static int onPage(int y, int height){
+        return Math.max(0, Math.min(y, (int) (Element.GRID_HEIGHT * 0.99) - height));
     }
 
     private static double markSize(GradeElement core){

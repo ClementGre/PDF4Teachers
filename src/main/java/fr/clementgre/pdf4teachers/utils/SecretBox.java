@@ -26,6 +26,7 @@ public class SecretBox {
     private static final String PREFIX = "v1:";
     private static final int IV_BYTES = 12;
     private static final int TAG_BITS = 128;
+    private static final int KEY_BYTES = 32;
 
     public static String encrypt(String plain, Path keyFile){
         try{
@@ -56,13 +57,19 @@ public class SecretBox {
 
     private static SecretKey key(Path keyFile) throws GeneralSecurityException {
         try{
-            if(Files.exists(keyFile)) return new SecretKeySpec(Files.readAllBytes(keyFile), "AES");
+            if(Files.exists(keyFile)){
+                byte[] stored = Files.readAllBytes(keyFile);
+                if(stored.length == KEY_BYTES) return new SecretKeySpec(stored, "AES");
+                // Damaged (empty or cut short): start over; secrets encrypted with it cannot be read back anyway
+                Files.delete(keyFile);
+            }
             KeyGenerator generator = KeyGenerator.getInstance("AES");
             generator.init(256);
             SecretKey key = generator.generateKey();
             Path folder = keyFile.toAbsolutePath().getParent();
             Files.createDirectories(folder);
-            // Owner-only from creation, so the key is never readable by others, even briefly
+            // Owner-only from creation, so the key is never readable by others, even briefly (POSIX systems;
+            // on Windows the user's profile folder already restricts access)
             if(Files.getFileStore(folder).supportsFileAttributeView("posix"))
                 Files.createFile(keyFile, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
             Files.write(keyFile, key.getEncoded());

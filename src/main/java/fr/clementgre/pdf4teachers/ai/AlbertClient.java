@@ -84,6 +84,16 @@ public class AlbertClient {
         return builder.build();
     }
 
+    /** True for a plain http address of another machine: what is sent there can be read on the way. */
+    public static boolean isUnencryptedRemote(String url){
+        try{
+            URI uri = URI.create(url.trim());
+            return "http".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && !isLoopback(uri.getHost());
+        }catch(IllegalArgumentException e){
+            return false;
+        }
+    }
+    
     private static boolean isLoopback(String host){
         return host != null && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("::1") || host.equals("[::1]"));
     }

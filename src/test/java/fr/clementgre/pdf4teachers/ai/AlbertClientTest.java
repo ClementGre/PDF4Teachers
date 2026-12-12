@@ -58,6 +58,21 @@ class AlbertClientTest {
     }
     
     @Test
+    void detectsUnencryptedRemoteAddresses(){
+        assertTrue(AlbertClient.isUnencryptedRemote("http://192.168.1.20:8080/v1"));
+        assertFalse(AlbertClient.isUnencryptedRemote("http://127.0.0.1:8080/v1"));
+        assertFalse(AlbertClient.isUnencryptedRemote("http://localhost:11434/v1"));
+        assertFalse(AlbertClient.isUnencryptedRemote("https://albert.api.etalab.gouv.fr/v1"));
+        assertFalse(AlbertClient.isUnencryptedRemote("not an url"));
+    }
+    
+    @Test
+    void unknownHostIsUnreachable(){
+        assertEquals(AlbertClient.ServiceException.Kind.UNREACHABLE,
+                kindOf(() -> new AlbertClient("https://no-such-host.invalid/v1", "m", "").complete("s", "u", List.of())));
+    }
+    
+    @Test
     void extractsAssistantContent() throws Exception {
         assertEquals("ok", AlbertClient.extractContent(200, "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}"));
     }

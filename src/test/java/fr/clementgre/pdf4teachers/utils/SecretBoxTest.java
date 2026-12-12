@@ -38,6 +38,15 @@ class SecretBoxTest {
     }
     
     @Test
+    void replacesATruncatedKeyFile(@TempDir Path dir) throws Exception {
+        Path key = dir.resolve("secret.key");
+        Files.write(key, new byte[5]);
+        String token = SecretBox.encrypt("sk-abc123", key);
+        assertEquals(32, Files.size(key));
+        assertEquals("sk-abc123", SecretBox.decrypt(token, key));
+    }
+    
+    @Test
     void keyFileIsOwnerOnly(@TempDir Path dir) throws Exception {
         Path key = dir.resolve("secret.key");
         SecretBox.encrypt("x", key);

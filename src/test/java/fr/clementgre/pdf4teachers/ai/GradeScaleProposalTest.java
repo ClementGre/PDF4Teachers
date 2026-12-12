@@ -54,10 +54,22 @@ class GradeScaleProposalTest {
     }
     
     @Test
+    void makesDuplicateNamesUniquePerLevel(){
+        List<Line> lines = GradeScaleProposal.parse("""
+                {"lignes": [
+                  {"nom": "Ex", "total": 1, "questions": [{"nom": "a", "total": 1}, {"nom": "a", "total": 2}]},
+                  {"nom": "Ex", "total": 2},
+                  {"nom": "Ex\\\\", "total": 3}
+                ]}""");
+        assertEquals(List.of("Ex", "Ex (2)", "Ex (3)"), lines.stream().map(Line::name).toList());
+        assertEquals(List.of("a", "a (2)"), lines.getFirst().questions().stream().map(Line::name).toList());
+    }
+    
+    @Test
     void reportsSumMismatches(){
         List<Line> lines = List.of(new Line("Ex 1", 4, List.of(new Line("a", 1, List.of()), new Line("b", 2, List.of()))),
                 new Line("Ex 2", 2, List.of(new Line("a", 2, List.of()))), new Line("QCM", 4, List.of()));
-        assertEquals(List.of("Ex 1|4|3"), GradeScaleProposal.sumMismatches(lines));
+        assertEquals(List.of(new GradeScaleProposal.Mismatch("Ex 1", 4, 3)), GradeScaleProposal.sumMismatches(lines));
     }
     
     @Test
