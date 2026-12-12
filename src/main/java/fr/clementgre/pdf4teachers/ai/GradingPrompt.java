@@ -23,7 +23,11 @@ public class GradingPrompt {
                 Pour un QCM, la remarque liste chaque réponse avec ✓ ou ✗ (par exemple « ✓1 ✓2 ✗3 »).
                 Réponds uniquement par un objet JSON, sans autre texte :
                 {"notes": {"<id>": <note>, ...}, "positions": {"<id>": {"page": <n>, "x": <x>, "y": <y>, "fin": <x de fin>}, ...},
-                 "remarques": {"<id>": "<remarque>", ...}, "appreciation": "<2 à 3 phrases bienveillantes adressées à l'élève>"}""";
+                 "remarques": {"<id>": "<remarque>", ...}, "appreciation": "<appréciation>"}
+                L'appréciation est celle d'un professeur de lycée sur une copie : ton formel et impersonnel, ni prénom, ni tutoiement,
+                ni point d'exclamation, ni encouragement générique. Deux ou trois phrases courtes et factuelles : ce qui est acquis,
+                les erreurs principales, puis « À revoir : » suivi des notions précises à retravailler.
+                Exemple : « Tableaux bien maîtrisés. Erreurs sur les dictionnaires et les compréhensions. À revoir : parcours avec items(), del. »""";
     }
 
     public static String user(List<ScaleLine> lines, String answerKey, int pageCount){

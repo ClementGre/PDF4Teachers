@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GradingPromptTest {
@@ -28,5 +29,8 @@ class GradingPromptTest {
         assertTrue(GradingPrompt.system().contains("\"fin\""));
         assertTrue(GradingPrompt.system().contains("\"remarques\""));
         assertTrue(GradingPrompt.system().contains("jamais seulement"));
+        assertTrue(GradingPrompt.system().contains("À revoir"));
+        assertTrue(GradingPrompt.system().contains("ni prénom"));
+        assertFalse(GradingPrompt.system().contains("bienveillantes"));
     }
 }
