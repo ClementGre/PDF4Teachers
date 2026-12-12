@@ -71,7 +71,8 @@ class GradeLayout {
                     : position.afterEndX(markWidth + GAP + gradeWidth);
             markAndGrade(core, page, markX, y, markWidth, !qcm);
             String remark = response.remarks().get(idByGrade.get(core));
-            nextFreeY.put(position.page(), y + lineHeight(core, page) + remark(page, position.startX(), y + lineHeight(core, page), position.x(), remark));
+            int remarkY = remarkY(position, y + lineHeight(core, page));
+            nextFreeY.put(position.page(), remarkY + remark(page, position.startX(), remarkY, position.x(), remark));
             lastAnswer.put(core.getParentPath(), position);
         }
 
@@ -99,13 +100,19 @@ class GradeLayout {
             int pageIndex = position != null ? position.page() : core.getPageNumber();
             PageRenderer page = MainWindow.mainScreen.document.getPage(pageIndex);
             int x = position != null ? position.startX() : core.getRealX();
-            int y = (position != null ? position.realY() : core.getRealY()) + lineHeight(core, page);
+            int y = position != null ? remarkY(position, position.realY() + lineHeight(core, page)) : core.getRealY() + lineHeight(core, page);
             y = Math.max(y, nextFreeY.getOrDefault(pageIndex, 0));
             double startFraction = position != null ? position.x() : x / Element.GRID_WIDTH;
             nextFreeY.put(pageIndex, y + remark(page, x, y, startFraction, remark.getValue()));
         }
     }
 
+    /** Under the last line of the answer when the model gave it, else one line under the grade. */
+    private static int remarkY(GradingResponse.Position position, int underGrade){
+        if(Double.isNaN(position.bottom())) return underGrade;
+        return Math.max(underGrade, position.bottomY() + (int) (Element.GRID_HEIGHT * 0.005));
+    }
+    
     private static void placeInColumn(GradeElement core, int[] columnY){
         PageRenderer firstPage = MainWindow.mainScreen.document.getPage(0);
         if(core.getPageNumber() != 0) core.switchPage(0);

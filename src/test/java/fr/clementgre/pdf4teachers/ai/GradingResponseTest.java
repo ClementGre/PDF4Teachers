@@ -70,7 +70,7 @@ class GradingResponseTest {
     @Test
     void parsesPositionsWithZeroBasedPages(){
         GradingResponse r = GradingResponse.parse("{\"notes\": {\"0\": 1}, \"positions\": {\"0\": {\"page\": 2, \"x\": 60, \"y\": \"30,5\"}}}", totals, 2);
-        assertEquals(Map.of(0, new GradingResponse.Position(1, 0.6, 0.305, Double.NaN)), r.positions());
+        assertEquals(Map.of(0, new GradingResponse.Position(1, 0.6, 0.305, Double.NaN, Double.NaN)), r.positions());
     }
 
     @Test
@@ -88,30 +88,30 @@ class GradingResponseTest {
     @Test
     void clampsPositionsInsideThePage(){
         GradingResponse r = GradingResponse.parse("{\"notes\": {}, \"positions\": {\"0\": {\"page\": 1, \"x\": -20, \"y\": 140}}}", totals, 2);
-        assertEquals(new GradingResponse.Position(0, 0, 1, Double.NaN), r.positions().get(0));
+        assertEquals(new GradingResponse.Position(0, 0, 1, Double.NaN, Double.NaN), r.positions().get(0));
     }
 
     @Test
     void placesTheGradeLeftOfTheAnswerInGridUnits(){
-        GradingResponse.Position p = new GradingResponse.Position(0, 0.5, 0.25, 0.8);
+        GradingResponse.Position p = new GradingResponse.Position(0, 0.5, 0.25, 0.8, Double.NaN);
         assertEquals((int) (165400 * 0.5 - 1000 - 165400 * 0.005), p.beforeStartX(1000));
         assertEquals((int) (233900 * 0.25), p.realY());
-        assertEquals((int) (165400 * 0.01), new GradingResponse.Position(0, 0.02, 0, Double.NaN).beforeStartX(5000));
+        assertEquals((int) (165400 * 0.01), new GradingResponse.Position(0, 0.02, 0, Double.NaN, Double.NaN).beforeStartX(5000));
     }
 
     @Test
     void readsAnswerEndAndRemarks(){
         GradingResponse r = GradingResponse.parse("{\"notes\": {}, \"positions\": {\"0\": {\"page\": 1, \"x\": 55, \"y\": 44, \"fin\": 90}},"
                 + " \"remarques\": {\"0\": \" Lu : 5. \", \"1\": \" \", \"9\": \"inconnue\"}}", totals, 2);
-        assertEquals(new GradingResponse.Position(0, 0.55, 0.44, 0.9), r.positions().get(0));
+        assertEquals(new GradingResponse.Position(0, 0.55, 0.44, 0.9, Double.NaN), r.positions().get(0));
         assertEquals(Map.of(0, "Lu : 5."), r.remarks());
     }
     
     @Test
     void placesTheGradeAfterTheAnswerEndInsideThePage(){
-        GradingResponse.Position p = new GradingResponse.Position(0, 0.5, 0.25, 0.8);
+        GradingResponse.Position p = new GradingResponse.Position(0, 0.5, 0.25, 0.8, Double.NaN);
         assertEquals((int) (165400 * 0.8 + 165400 * 0.005), p.afterEndX(1000));
-        assertEquals((int) (165400 * 0.99 - 5000), new GradingResponse.Position(0, 0.5, 0.25, 0.99).afterEndX(5000));
+        assertEquals((int) (165400 * 0.99 - 5000), new GradingResponse.Position(0, 0.5, 0.25, 0.99, Double.NaN).afterEndX(5000));
         assertEquals((int) (165400 * 0.5), p.startX());
     }
     
@@ -148,12 +148,19 @@ class GradingResponseTest {
     }
     
     @Test
+    void readsTheBottomOfTheAnswer(){
+        GradingResponse r = GradingResponse.parse("{\"notes\": {}, \"positions\": {\"0\": {\"page\": 1, \"x\": 10, \"y\": 30, \"bas\": 45}}}", totals, 2);
+        assertEquals(0.45, r.positions().get(0).bottom(), 1e-9);
+        assertEquals((int) (233900 * 0.45), r.positions().get(0).bottomY());
+    }
+    
+    @Test
     void mapsImagePositionsBackToPages(){
         GradingResponse r = GradingResponse.parse("""
                 {"notes": {}, "positions": {"0": {"page": 2, "x": 40, "y": 30, "fin": 80}, "1": {"page": 3, "x": 10, "y": 50}}}""", totals, 3)
                 .withPagePositions(List.of(new PdfMaterial.ImageArea(0, 0, 0.5), new PdfMaterial.ImageArea(0, 0.5, 1), new PdfMaterial.ImageArea(1, 0, 1)));
-        assertEquals(new GradingResponse.Position(0, 0.7, 0.3, 0.9), r.positions().get(0));
-        assertEquals(new GradingResponse.Position(1, 0.1, 0.5, Double.NaN), r.positions().get(1));
+        assertEquals(new GradingResponse.Position(0, 0.7, 0.3, 0.9, Double.NaN), r.positions().get(0));
+        assertEquals(new GradingResponse.Position(1, 0.1, 0.5, Double.NaN, Double.NaN), r.positions().get(1));
     }
     
     @Test

@@ -42,6 +42,7 @@ class GradingPromptTest {
         assertTrue(GradingPrompt.system().contains("À revoir"));
         assertTrue(GradingPrompt.system().contains("numéro de l'image"));
         assertTrue(GradingPrompt.system().contains("strict"));
+        assertTrue(GradingPrompt.system().contains("\"bas\""));
         assertTrue(GradingPrompt.system().contains("\"qcm\""));
         assertTrue(GradingPrompt.system().contains("\"attendues\""));
         assertTrue(GradingPrompt.system().contains("ni prénom"));

@@ -45,13 +45,13 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         positions.forEach((id, p) -> {
             PdfMaterial.ImageArea area = areas.get(p.page());
             double width = area.right() - area.left();
-            onPages.put(id, new Position(area.page(), area.left() + p.x() * width, p.y(), area.left() + p.end() * width));
+            onPages.put(id, new Position(area.page(), area.left() + p.x() * width, p.y(), area.left() + p.end() * width, p.bottom()));
         });
         return new GradingResponse(grades, onPages, remarks, appreciation, qcms);
     }
     
-    /** Page (from 0), start x and y, end x (NaN if unknown), as fractions of the page size. */
-    public record Position(int page, double x, double y, double end) {
+    /** Page (from 0), start x and y, end x and bottom y (NaN if unknown), as fractions of the page size. */
+    public record Position(int page, double x, double y, double end, double bottom) {
         /** Left of the answer, at least 1 % from the edge. */
         public int beforeStartX(double widthGrid){
             return (int) Math.max(Element.GRID_WIDTH * 0.01, x * Element.GRID_WIDTH - widthGrid - Element.GRID_WIDTH * 0.005);
@@ -65,6 +65,9 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         }
         public int realY(){
             return (int) (y * Element.GRID_HEIGHT);
+        }
+        public int bottomY(){
+            return (int) (bottom * Element.GRID_HEIGHT);
         }
     }
 
@@ -90,8 +93,10 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 Double y = toDouble(position.get("y"));
                 if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
                 Double end = toDouble(position.get("fin"));
+                Double bottom = toDouble(position.get("bas"));
                 // Read on the 0-100 rulers
-                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100)));
+                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100),
+                        bottom == null ? Double.NaN : clamp01(bottom / 100)));
             }
         }
         Map<Integer, String> remarks = new HashMap<>();
