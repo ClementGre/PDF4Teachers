@@ -3,3 +3,4 @@ build/*
 .gradle/*
 .idea/*
 *.odt#
+sample/
