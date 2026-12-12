@@ -20,12 +20,12 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads the PDF files sent to the model: answer key as text, copy as page images. */
+/** Answer key as text, copy as page images. */
 public class PdfMaterial {
     
     private static final int DPI = 150;
     
-    /** The answer key PDF has no extractable text (it is probably a scan). */
+    /** The answer key has no text (probably a scan). */
     public static class NoTextException extends IOException {
         public NoTextException(File pdf){
             super("No text in " + pdf.getName());
@@ -42,11 +42,7 @@ public class PdfMaterial {
         }
     }
     
-    /**
-     * Graduated rulers from 0 to 100 on the left, right and top edges, ticks every 5, numbers every 10.
-     * The model reads answer positions on them: it places things far more precisely than by estimating fractions.
-     * Only the images sent to the model get them, never the copy itself.
-     */
+    /** 0-100 rulers on the edges: the model reads positions on them, more precisely than it estimates. */
     public static void drawRulers(BufferedImage image){
         int width = image.getWidth(), height = image.getHeight();
         int tick = Math.max(20, width / 40);
@@ -86,9 +82,9 @@ public class PdfMaterial {
         g.drawString(text, x, baseline);
     }
     
-    /** Each page as a grayscale JPEG with rulers: small enough to stay under llm-proxy's request size limit. */
+    /** Each page as a grayscale JPEG with rulers. */
     public static List<byte[]> renderPages(File pdf) throws IOException {
-        // Own PDDocument, independent from the one the app displays.
+        // Not the document the app displays
         try(PDDocument doc = Loader.loadPDF(pdf)){
             PDFRenderer renderer = new PDFRenderer(doc);
             List<byte[]> pages = new ArrayList<>();

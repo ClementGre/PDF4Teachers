@@ -17,9 +17,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * Encrypts small secrets (API keys) stored in the settings file, with AES-GCM and a random key kept in a separate
- * owner-only file. It protects the secret when the settings file alone is copied, synced or shared;
- * it does not protect against someone who can read both files.
+ * AES-GCM encryption of secrets saved in the settings, with a random key in a separate owner-only file.
+ * Protects a copied settings file, not someone who can read both files.
  */
 public class SecretBox {
 
@@ -41,7 +40,7 @@ public class SecretBox {
         }
     }
 
-    /** The secret, or "" if the token is empty, damaged or was made with another key. */
+    /** The secret, or "" if the token is damaged or from another key. */
     public static String decrypt(String token, Path keyFile){
         if(token == null || !token.startsWith(PREFIX)) return "";
         try{
@@ -60,7 +59,7 @@ public class SecretBox {
             if(Files.exists(keyFile)){
                 byte[] stored = Files.readAllBytes(keyFile);
                 if(stored.length == KEY_BYTES) return new SecretKeySpec(stored, "AES");
-                // Damaged (empty or cut short): start over; secrets encrypted with it cannot be read back anyway
+                // Damaged key: start over
                 Files.delete(keyFile);
             }
             KeyGenerator generator = KeyGenerator.getInstance("AES");
@@ -68,8 +67,7 @@ public class SecretBox {
             SecretKey key = generator.generateKey();
             Path folder = keyFile.toAbsolutePath().getParent();
             Files.createDirectories(folder);
-            // Owner-only from creation, so the key is never readable by others, even briefly (POSIX systems;
-            // on Windows the user's profile folder already restricts access)
+            // Owner-only from creation (POSIX)
             if(Files.getFileStore(folder).supportsFileAttributeView("posix"))
                 Files.createFile(keyFile, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
             Files.write(keyFile, key.getEncoded());

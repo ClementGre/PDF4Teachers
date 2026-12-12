@@ -155,7 +155,7 @@ public class Settings {
     public StringSetting aiModel = new StringSetting("openweight-medium", true, SVGPathIcons.WRENCH, "aiModel",
             "settings.aiModel.title", "settings.aiModel.tooltip");
     
-    // Declared as StringSetting: the settings loader matches the exact field type, and the encrypted token is a string.
+    // StringSetting type: the loader matches the exact field type
     @SettingObject
     public StringSetting aiKey = new SecretSetting(true, SVGPathIcons.LOCK, "aiKey",
             "settings.aiKey.title", "settings.aiKey.tooltip");

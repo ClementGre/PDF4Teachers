@@ -28,7 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Grades the open copy with the model: confirmation, background call, then grades and appreciation applied as one undo step. */
+/** Grades button of the Grades tab: asks the model, then applies its proposal. */
 public class GradingAssistant {
 
     public static void start(){
@@ -63,7 +63,7 @@ public class GradingAssistant {
         }, response -> apply(leaves, response));
     }
 
-    /** The copy has no grade scale: offers to have the model read it from the answer key, then shows it before creating it. */
+    /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */
     private static void offerScaleFromAnswerKey(){
         if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()))) return;
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
@@ -90,14 +90,13 @@ public class GradingAssistant {
         String rootPath = GradeTreeView.getElementPath(GradeTreeView.getTotal());
         for(int i = 0; i < lines.size(); i++){
             GradeScaleProposal.Line line = lines.get(i);
-            // An exercise with questions gets its total from their sum
             MainWindow.gradeTab.newGradeElement(line.name(), -1, line.questions().isEmpty() ? line.total() : 0, i, rootPath, false);
             for(int j = 0; j < line.questions().size(); j++){
                 GradeScaleProposal.Line question = line.questions().get(j);
                 MainWindow.gradeTab.newGradeElement(question.name(), -1, question.total(), j, rootPath + "\\" + line.name(), false);
             }
         }
-        // Sums from the deepest lines up: getGradesArray lists parents before their children
+        // Children first: getGradesArray lists parents first
         List<GradeTreeItem> items = new ArrayList<>(GradeTreeView.getGradesArray(GradeTreeView.getTotal()));
         java.util.Collections.reverse(items);
         for(GradeTreeItem item : items) if(item.hasSubGrade()) item.makeSum(false);
@@ -105,7 +104,7 @@ public class GradingAssistant {
     }
 
     private static AlbertClient newClient(){
-        // An environment variable wins over the stored key, for those who keep secrets out of files
+        // The environment variable wins over the stored key
         String key = System.getenv("PDF4TEACHERS_AI_KEY");
         if(key == null || key.isBlank()) key = ((SecretSetting) Main.settings.aiKey).getSecret();
         return new AlbertClient(Main.settings.aiUrl.getValue(), Main.settings.aiModel.getValue(), key);
@@ -119,7 +118,7 @@ public class GradingAssistant {
         return String.join(" > ", parts);
     }
 
-    /** Shows the answer key used and where data goes; loops while the teacher changes the answer key. False if cancelled. */
+    /** Confirmation dialog with the answer key and the address. False if cancelled. */
     private static boolean askWithAnswerKey(String header, String warning, String sentTo){
         while(true){
             File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
@@ -145,19 +144,18 @@ public class GradingAssistant {
     }
 
     private static void apply(List<GradeTreeItem> leaves, GradingResponse response){
-        // Grades still empty before applying: only these are laid out in the margin, the teacher's placed grades stay put.
+        // Only empty grades are placed: the teacher's grades stay where they are
         List<GradeElement> toLayOut = GradeTreeView.getGradesArray(GradeTreeView.getTotal()).stream()
                 .map(GradeTreeItem::getCore)
                 .filter(core -> core.getValue() == -1 && !core.isAlwaysVisible())
                 .toList();
 
-        // One Ctrl+Z undoes the whole proposal.
         int[] applied = {0};
         UndoGroup.run(MainWindow.mainScreen.getUndoEngine(), () -> {
             for(Map.Entry<Integer, Double> grade : response.grades().entrySet()){
                 GradeElement core = leaves.get(grade.getKey()).getCore();
                 if(core.getValue() == grade.getValue()) continue;
-                // Read only by a grade becoming visible: avoids its select-and-scroll, the margin layout places it.
+                // Avoids the select and scroll; GradeLayout places the grade
                 if(core.getValue() == -1 && !core.isAlwaysVisible()) core.nextRealYToUse = 1;
                 core.setValue(grade.getValue());
                 applied[0]++;
@@ -167,7 +165,7 @@ public class GradingAssistant {
 
             if(!response.appreciation().isBlank()){
                 PageRenderer page = MainWindow.mainScreen.document.getPage(0);
-                // 60 % wide: the top right corner is left to the total
+                // Leaves the top right corner to the total
                 TextElement text = new TextElement((int) (Element.GRID_WIDTH * 0.05), (int) (Element.GRID_HEIGHT * 0.03), 0, true,
                         TR.tr("aiGrading.appreciationPrefix") + response.appreciation(), Color.RED, defaultFont(), 60);
                 page.addElement(text, true, UType.ELEMENT);

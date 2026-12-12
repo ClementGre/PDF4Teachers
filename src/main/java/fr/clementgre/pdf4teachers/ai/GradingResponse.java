@@ -10,23 +10,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Grades, answer positions, remarks and appreciation proposed by the model, read from its text answer.
- * grades maps a grade scale line id to its grade, already clamped to [0, total];
- * positions maps a line id to where its answer is on the copy; remarks maps a line id to the correction to write under it.
- */
+/** The model answer: per grade scale line id, the grade (within [0, total]), the answer position and a remark. */
 public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, Map<Integer, String> remarks, String appreciation) {
 
-    /**
-     * An answer on the copy: 0-based page, x and y of its start and x of its end (NaN if unknown),
-     * as fractions of the page width and height.
-     */
+    /** Page (from 0), start x and y, end x (NaN if unknown), as fractions of the page size. */
     public record Position(int page, double x, double y, double end) {
-        /** Left of the answer, in the margin, never closer than 1 % to the page edge. */
+        /** Left of the answer, at least 1 % from the edge. */
         public int beforeStartX(double widthGrid){
             return (int) Math.max(Element.GRID_WIDTH * 0.01, x * Element.GRID_WIDTH - widthGrid - Element.GRID_WIDTH * 0.005);
         }
-        /** Just after the end of the answer, but never past 99 % of the page width. */
+        /** After the answer, before 99 % of the width. */
         public int afterEndX(double widthGrid){
             return (int) Math.min(Element.GRID_WIDTH * 0.99 - widthGrid, end * Element.GRID_WIDTH + Element.GRID_WIDTH * 0.005);
         }
@@ -60,7 +53,7 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 Double y = toDouble(position.get("y"));
                 if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
                 Double end = toDouble(position.get("fin"));
-                // The model reads x and y on the 0-100 rulers drawn on the page images
+                // Read on the 0-100 rulers
                 positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100)));
             }
         }
@@ -83,10 +76,7 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim());
     }
 
-    /**
-     * Grades a multiple choice line from the letters the model read and the answer grid and points it copied from the
-     * answer key: the model reads handwriting, the code counts. Without a complete rule, the model's own grade stays.
-     */
+    /** The model reads the letters, the code counts. Without the full rule, the model's grade stays. */
     private static void gradeQcm(int id, Map<?, ?> qcm, double total, Map<Integer, Double> grades, Map<Integer, String> remarks){
         Double right = toDouble(qcm.get("bonne"));
         Double wrong = toDouble(qcm.get("fausse"));
@@ -114,7 +104,7 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         remarks.put(id, "Lu : " + String.join(" ", marks));
     }
 
-    /** The letter for this question number, upper case, or "" if none; keys may be "1" or 1. */
+    /** Upper case letter for this question, or "". */
     private static String letter(Map<?, ?> letters, int question){
         for(Map.Entry<?, ?> entry : letters.entrySet()){
             if(Objects.equals(toId(entry.getKey()), question)) return entry.getValue() == null ? "" : entry.getValue().toString().trim().toUpperCase();
@@ -126,17 +116,17 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         return Math.max(0, Math.min(1, value));
     }
 
-    /** Reads the JSON object found in a model answer, which may be wrapped in text or code fences. */
+    /** The JSON object in the answer, even inside text or code fences. */
     static Map<?, ?> loadJson(String modelText){
         int start = modelText.indexOf('{');
         int end = modelText.lastIndexOf('}');
         if(start == -1 || end < start) throw new IllegalArgumentException("No JSON object in the model answer: " + modelText);
 
-        // JSON is read as YAML (SnakeYAML is already a dependency), but YAML refuses tab indentation.
+        // Read as YAML with SnakeYAML; YAML refuses tabs
         Object root;
         try{
             String json = modelText.substring(start, end + 1).replace('\t', ' ')
-                    // A French decimal comma after a key ("0": 1,5) is never valid JSON and YAML would split it into two entries.
+                    // "0": 1,5 would be split in two by YAML
                     .replaceAll("(\"\\s*:\\s*-?\\d+),(\\d+)", "$1.$2");
             root = new Yaml().load(json);
         }catch(YAMLException e){
@@ -154,7 +144,7 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         }
     }
 
-    /** A finite number, written as a number or as a string with a dot or a French comma; null otherwise. */
+    /** A finite number ("1,5" accepted), or null. */
     static Double toDouble(Object value){
         Double number = null;
         if(value instanceof Number n) number = n.doubleValue();

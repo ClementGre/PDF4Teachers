@@ -19,17 +19,17 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-/** Calls an OpenAI-compatible chat completions endpoint, such as llm-proxy in front of Albert. */
+/** Calls an OpenAI-compatible chat completions API. */
 public class AlbertClient {
 
-    // llm-proxy already gives Albert 300 s, plus the wait for the rate limit window.
+    // llm-proxy may wait for the rate limit, then gives Albert 300 s
     private static final Duration TIMEOUT = Duration.ofMinutes(10);
 
     private final String baseUrl;
     private final String model;
     private final String apiKey;
 
-    /** apiKey may be empty: local servers such as llm-proxy or Ollama need none. */
+    /** apiKey may be empty (llm-proxy, Ollama). */
     public AlbertClient(String baseUrl, String model, String apiKey){
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.model = model;
@@ -42,12 +42,12 @@ public class AlbertClient {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return extractContent(response.statusCode(), response.body());
         }catch(ConnectException e){
-            // The JDK gives no message here: name the address so the teacher can check llm-proxy is running.
+            // The JDK gives no message here
             throw new ServiceException(ServiceException.Kind.UNREACHABLE, "Cannot connect to " + baseUrl, e);
         }
     }
 
-    /** A failed call, sorted by what the teacher has to fix; the message carries the technical detail. */
+    /** A failed call, sorted by what the teacher has to fix. */
     public static class ServiceException extends IOException {
         public enum Kind {AUTH, NOT_FOUND, UNREACHABLE, BAD_URL, INSECURE_KEY, OTHER}
 
@@ -76,7 +76,7 @@ public class AlbertClient {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
         if(!apiKey.isEmpty()){
-            // A key sent in clear over the network could be read on the way: only https, or plain http to this machine
+            // Never send a key in clear over the network
             if(!"https".equalsIgnoreCase(uri.getScheme()) && !isLoopback(uri.getHost()))
                 throw new ServiceException(ServiceException.Kind.INSECURE_KEY, "The API key is only sent over https (or to this computer): " + baseUrl, null);
             builder.header("Authorization", "Bearer " + apiKey);
@@ -84,7 +84,7 @@ public class AlbertClient {
         return builder.build();
     }
 
-    /** True for a plain http address of another machine: what is sent there can be read on the way. */
+    /** Plain http to another machine. */
     public static boolean isUnencryptedRemote(String url){
         try{
             URI uri = URI.create(url.trim());

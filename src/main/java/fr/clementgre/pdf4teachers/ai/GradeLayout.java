@@ -16,16 +16,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Places the proposed grades, check or cross marks and remarks on the copy. */
+/** Places grades, marks and remarks on the copy. */
 class GradeLayout {
 
     private static final double GAP = Element.GRID_WIDTH * 0.004;
     private static final double REMARK_SIZE = 10;
 
     /**
-     * Places the newly filled grades the way a teacher marks a copy: each line's grade with a check or a cross after the end
-     * of its answer, its remark in red under the answer; an exercise one line above its first question; the total at the top
-     * right of page 1. Unanswered lines are listed under the last answer of their exercise. The rest goes in a right column.
+     * Grade and mark after each answer, remark under it, exercise one line above its first question, total top right.
+     * Unanswered lines go under the last answer of their exercise, the rest in a right column.
      */
     static void layOut(List<GradeElement> grades, List<GradeTreeItem> leaves, GradingResponse response){
         Map<GradeElement, Integer> idByGrade = new HashMap<>();
@@ -34,9 +33,9 @@ class GradeLayout {
         response.positions().forEach((id, position) -> byGrade.put(leaves.get(id).getCore(), position));
 
         int[] columnY = {(int) (Element.GRID_HEIGHT * 0.03)};
-        // Per page, where the next grade may start: two answers close together must not give overlapping grades
+        // Per page, lowest free y: grades never overlap
         Map<Integer, Integer> nextFreeY = new HashMap<>();
-        // Per exercise path, the page and x of its last located answer: unanswered lines are listed there
+        // Per exercise, its last located answer
         Map<String, GradingResponse.Position> lastAnswer = new HashMap<>();
         List<GradeElement> unanswered = new ArrayList<>();
 
@@ -99,7 +98,7 @@ class GradeLayout {
         columnY[0] += lineHeight(core, firstPage);
     }
 
-    /** A check (full marks) or a cross at markX, then the grade just after it, on the same line. */
+    /** Check (full marks) or cross, then the grade. */
     private static void markAndGrade(GradeElement core, PageRenderer page, int markX, int y, double markWidth){
         String mark = core.getValue() >= core.getTotal() ? "✓" : "✗";
         page.addElement(new TextElement(markX, y, page.getPage(), true, mark, Color.RED, penFont(true, markSize(core)), 0), true, UType.ELEMENT);
@@ -107,11 +106,11 @@ class GradeLayout {
         core.setRealY(y);
     }
 
-    /** Writes the remark in red at (x, y), wrapped to the right edge of the page; returns the height it takes, in grid units. */
+    /** Writes the remark; returns its height in grid units. */
     private static int remark(PageRenderer page, int x, int y, double startFraction, String remark){
         if(remark == null || remark.isBlank()) return 0;
         double maxWidthPercent = Math.max(15, Math.min(95, (0.99 - startFraction) * 100));
-        // Estimate: about half the font size per character; the text node is not laid out yet
+        // Estimate: the text is not laid out yet
         double lineWidth = PageRenderer.PAGE_WIDTH * maxWidthPercent / 100;
         int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * REMARK_SIZE * 0.5 / lineWidth)));
         int height = page.toGridY(lines * REMARK_SIZE * 1.3);
@@ -119,7 +118,7 @@ class GradeLayout {
         return height;
     }
 
-    /** y moved up if needed so that something of this height stays on the page. */
+    /** y, moved up so the element stays on the page. */
     private static int onPage(int y, int height){
         return Math.max(0, Math.min(y, (int) (Element.GRID_HEIGHT * 0.99) - height));
     }
@@ -128,12 +127,12 @@ class GradeLayout {
         return GradeTab.getTierFont(GradeTreeView.getElementTier(core.getParentPath())).getSize();
     }
 
-    // Balsamiq Sans is the only bundled font with check and cross glyphs, so the exported PDF can draw them.
+    // The only bundled font with check and cross glyphs
     private static javafx.scene.text.Font penFont(boolean bold, double size){
         return FontUtils.getFont("Balsamiq Sans", false, bold, size);
     }
 
-    /** Position of the first line under this exercise that the model located, or null. */
+    /** First located line of this exercise, or null. */
     private static GradingResponse.Position firstPlacedLine(GradeElement parent, List<GradeTreeItem> leaves, Map<GradeElement, GradingResponse.Position> byGrade){
         String path = parent.getParentPath() + "\\" + parent.getName();
         for(GradeTreeItem leaf : leaves){
@@ -143,7 +142,7 @@ class GradeLayout {
         return null;
     }
 
-    // From the tier font size: the measured text height is not reliable right after the value changes.
+    // From the font size: the measured height is wrong right after a value change
     private static int lineHeight(GradeElement core, PageRenderer page){
         double fontSize = GradeTab.getTierFont(GradeTreeView.getElementTier(core.getParentPath())).getSize();
         return page.toGridY(fontSize * 1.3);

@@ -4,17 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Grade scale read by the model from the answer key: exercises, each with optional questions (two levels at most). */
+/** Grade scale read by the model from the answer key: exercises and their questions. */
 public class GradeScaleProposal {
 
-    /** total is the model's declared total; for an exercise with questions, the app computes the sum itself. */
+    /** total is the model's value; for an exercise with questions, the app sums the questions. */
     public record Line(String name, double total, List<Line> questions) {
         public double effectiveTotal(){
             return questions.isEmpty() ? total : questions.stream().mapToDouble(Line::total).sum();
         }
     }
 
-    /** An exercise whose questions do not add up to the total the answer key gives it. */
+    /** An exercise whose questions do not add up to its total. */
     public record Mismatch(String name, double declared, double sum) {}
 
     public static String system(){
@@ -71,10 +71,7 @@ public class GradeScaleProposal {
         return number != null && number > 0 ? number : null;
     }
 
-    /**
-     * The name, unique among its siblings: grade paths are made of names, so two lines with the same name would share
-     * a path. "\" separates levels in those paths: it cannot appear in a name.
-     */
+    /** Unique among its siblings, without "\": grade paths are built from names. */
     private static String name(Object value, List<Line> siblings){
         String name = value == null ? "" : value.toString().replace("\\", "").trim();
         if(name.isEmpty()) name = "Ligne " + (siblings.size() + 1);

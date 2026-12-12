@@ -5,9 +5,8 @@ import fr.clementgre.pdf4teachers.document.editions.undoEngine.UndoAction;
 import fr.clementgre.pdf4teachers.document.editions.undoEngine.UndoEngine;
 
 /**
- * Runs changes so that one Ctrl+Z undoes all of them. UndoEngine undoes the NO_COUNT_BEFORE actions on top of the stack
- * together with the regular action below them: a regular marker opens the group, every change is forced to NO_COUNT_BEFORE.
- * A closing marker keeps a grade's own action off the top, otherwise the grade's next edit would merge into the group.
+ * One Ctrl+Z undoes all the changes: a regular marker, then NO_COUNT_BEFORE actions, which UndoEngine undoes together.
+ * The closing marker stops the next grade edit from merging into the group.
  */
 public class UndoGroup {
     

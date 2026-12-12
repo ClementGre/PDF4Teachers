@@ -7,10 +7,7 @@ import javafx.scene.layout.HBox;
 
 import java.nio.file.Path;
 
-/**
- * A text setting stored encrypted in the settings file (see SecretBox) and typed in a masked field.
- * getValue() is the encrypted token, as saved; getSecret() is the clear value.
- */
+/** Encrypted text setting with a masked field. getValue() is the saved token, getSecret() the clear text. */
 public class SecretSetting extends StringSetting {
     
     public SecretSetting(boolean hasEditPane, String icon, String path, String title, String description){

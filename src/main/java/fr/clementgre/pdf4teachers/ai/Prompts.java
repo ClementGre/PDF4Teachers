@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Prompts sent to the model, kept as text files in the resources (prompts/ next to this class) to be edited without touching code. */
+/** Prompts sent to the model, read from the prompts/*.txt resources. */
 class Prompts {
     
     static String load(String name){
@@ -20,7 +20,7 @@ class Prompts {
         }
     }
     
-    /** The prompt with each {key} replaced by its value, in one pass: a value that contains "{key}" is left as is. */
+    /** Replaces each {key} in one pass, so inserted values are left as is. */
     static String load(String name, Map<String, String> values){
         return PLACEHOLDER.matcher(load(name)).replaceAll(match -> Matcher.quoteReplacement(values.getOrDefault(match.group(1), match.group())));
     }
