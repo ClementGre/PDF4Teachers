@@ -21,10 +21,10 @@ import java.util.Map;
 
 /** Calls an OpenAI-compatible chat completions endpoint, such as llm-proxy in front of Albert. */
 public class AlbertClient {
-    
+
     // llm-proxy already gives Albert 300 s, plus the wait for the rate limit window.
     private static final Duration TIMEOUT = Duration.ofMinutes(10);
-    
+
     private final String baseUrl;
     private final String model;
     private final String apiKey;
@@ -43,12 +43,34 @@ public class AlbertClient {
             return extractContent(response.statusCode(), response.body());
         }catch(ConnectException e){
             // The JDK gives no message here: name the address so the teacher can check llm-proxy is running.
-            throw new IOException("Cannot connect to " + baseUrl, e);
+            throw new ServiceException(ServiceException.Kind.UNREACHABLE, "Cannot connect to " + baseUrl, e);
         }
     }
-    
+
+    /** A failed call, sorted by what the teacher has to fix; the message carries the technical detail. */
+    public static class ServiceException extends IOException {
+        public enum Kind {AUTH, NOT_FOUND, UNREACHABLE, BAD_URL, INSECURE_KEY, OTHER}
+
+        private final Kind kind;
+
+        public ServiceException(Kind kind, String message, Throwable cause){
+            super(message, cause);
+            this.kind = kind;
+        }
+        public Kind kind(){
+            return kind;
+        }
+    }
+
     HttpRequest request(String body) throws IOException {
-        URI uri = URI.create(baseUrl + "/chat/completions");
+        URI uri;
+        try{
+            uri = URI.create(baseUrl + "/chat/completions");
+        }catch(IllegalArgumentException e){
+            throw new ServiceException(ServiceException.Kind.BAD_URL, "Invalid address: " + baseUrl, e);
+        }
+        if(!"https".equalsIgnoreCase(uri.getScheme()) && !"http".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null)
+            throw new ServiceException(ServiceException.Kind.BAD_URL, "Invalid address: " + baseUrl, null);
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(TIMEOUT)
                 .header("Content-Type", "application/json")
@@ -56,7 +78,7 @@ public class AlbertClient {
         if(!apiKey.isEmpty()){
             // A key sent in clear over the network could be read on the way: only https, or plain http to this machine
             if(!"https".equalsIgnoreCase(uri.getScheme()) && !isLoopback(uri.getHost()))
-                throw new IOException("The API key is only sent over https (or to this computer): " + baseUrl);
+                throw new ServiceException(ServiceException.Kind.INSECURE_KEY, "The API key is only sent over https (or to this computer): " + baseUrl, null);
             builder.header("Authorization", "Bearer " + apiKey);
         }
         return builder.build();
@@ -72,12 +94,12 @@ public class AlbertClient {
             json.writeStartObject();
             json.writeStringField("model", model);
             json.writeArrayFieldStart("messages");
-            
+
             json.writeStartObject();
             json.writeStringField("role", "system");
             json.writeStringField("content", system);
             json.writeEndObject();
-            
+
             json.writeStartObject();
             json.writeStringField("role", "user");
             json.writeArrayFieldStart("content");
@@ -95,7 +117,7 @@ public class AlbertClient {
             }
             json.writeEndArray();
             json.writeEndObject();
-            
+
             json.writeEndArray();
             json.writeEndObject();
         }catch(IOException e){
@@ -103,10 +125,17 @@ public class AlbertClient {
         }
         return out.toString();
     }
-    
+
     public static String extractContent(int status, String responseBody) throws IOException {
         String shortBody = responseBody.length() > 500 ? responseBody.substring(0, 500) + "..." : responseBody;
-        if(status != 200) throw new IOException("HTTP " + status + " : " + shortBody);
+        if(status != 200){
+            ServiceException.Kind kind = switch(status){
+                case 401, 403 -> ServiceException.Kind.AUTH;
+                case 404 -> ServiceException.Kind.NOT_FOUND;
+                default -> ServiceException.Kind.OTHER;
+            };
+            throw new ServiceException(kind, "HTTP " + status + " : " + shortBody, null);
+        }
         try{
             Map<?, ?> root = new Yaml().load(responseBody.replace('\t', ' '));
             Map<?, ?> message = (Map<?, ?>) ((Map<?, ?>) ((List<?>) root.get("choices")).get(0)).get("message");

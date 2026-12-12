@@ -38,6 +38,26 @@ class AlbertClientTest {
     }
     
     @Test
+    void classifiesServiceErrors(){
+        assertEquals(AlbertClient.ServiceException.Kind.AUTH, kindOf(() -> AlbertClient.extractContent(401, "{\"detail\":\"Invalid API key.\"}")));
+        assertEquals(AlbertClient.ServiceException.Kind.AUTH, kindOf(() -> AlbertClient.extractContent(403, "")));
+        assertEquals(AlbertClient.ServiceException.Kind.NOT_FOUND, kindOf(() -> AlbertClient.extractContent(404, "")));
+        assertEquals(AlbertClient.ServiceException.Kind.OTHER, kindOf(() -> AlbertClient.extractContent(500, "")));
+        assertEquals(AlbertClient.ServiceException.Kind.BAD_URL, kindOf(() -> new AlbertClient("albert.example.org/v1", "m", "").request("{}")));
+        assertEquals(AlbertClient.ServiceException.Kind.BAD_URL, kindOf(() -> new AlbertClient("ftp://albert.example.org/v1", "m", "").request("{}")));
+        assertEquals(AlbertClient.ServiceException.Kind.INSECURE_KEY, kindOf(() -> new AlbertClient("http://ai.example.org/v1", "m", "k").request("{}")));
+    }
+    
+    private interface Call {
+        void run() throws Exception;
+    }
+    
+    private static AlbertClient.ServiceException.Kind kindOf(Call call){
+        AlbertClient.ServiceException e = assertThrows(AlbertClient.ServiceException.class, call::run);
+        return e.kind();
+    }
+    
+    @Test
     void extractsAssistantContent() throws Exception {
         assertEquals("ok", AlbertClient.extractContent(200, "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}"));
     }
@@ -52,6 +72,7 @@ class AlbertClientTest {
         IOException e = assertThrows(IOException.class, () -> new AlbertClient(url, "m", "").complete("s", "u", List.of()));
         assertNotNull(e.getMessage());
         assertTrue(e.getMessage().contains(url));
+        assertEquals(AlbertClient.ServiceException.Kind.UNREACHABLE, ((AlbertClient.ServiceException) e).kind());
     }
     
     @Test

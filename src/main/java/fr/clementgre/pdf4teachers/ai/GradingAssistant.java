@@ -110,6 +110,22 @@ public class GradingAssistant {
         Edition.setUnsave("AIGradeScaleCreated");
     }
 
+    /** What the teacher has to fix, in their language, then the technical detail. */
+    private static String errorMessage(Exception e){
+        if(e instanceof PdfMaterial.NoTextException) return TR.tr("aiGrading.error.answerKeyNoText");
+        if(!(e instanceof AlbertClient.ServiceException service)) return e.getMessage();
+        String url = Main.settings.aiUrl.getValue();
+        String advice = switch(service.kind()){
+            case AUTH -> TR.tr("aiGrading.error.auth");
+            case NOT_FOUND -> TR.tr("aiGrading.error.notFound");
+            case UNREACHABLE -> TR.tr("aiGrading.error.unreachable", url);
+            case BAD_URL -> TR.tr("aiGrading.error.badUrl", url);
+            case INSECURE_KEY -> TR.tr("aiGrading.error.insecureKey", url);
+            case OTHER -> null;
+        };
+        return advice == null ? e.getMessage() : advice + "\n\n" + e.getMessage();
+    }
+
     private static AlbertClient newClient(){
         // An environment variable wins over the stored key, for those who keep secrets out of files
         String key = System.getenv("PDF4TEACHERS_AI_KEY");
@@ -175,7 +191,7 @@ public class GradingAssistant {
                 });
             }catch(Exception e){
                 if(state[0]) return; // Cancelled: the interruption is expected
-                String message = e instanceof PdfMaterial.NoTextException ? TR.tr("aiGrading.error.answerKeyNoText") : e.getMessage();
+                String message = errorMessage(e);
                 Platform.runLater(() -> {
                     state[1] = true;
                     loading.close();
@@ -228,7 +244,7 @@ public class GradingAssistant {
 
     private static final double GAP = Element.GRID_WIDTH * 0.004;
     private static final double REMARK_SIZE = 10;
-    
+
     /**
      * Places the newly filled grades the way a teacher marks a copy: each line's grade with a check or a cross after the end
      * of its answer, its remark in red under the answer; an exercise one line above its first question; the total at the top
@@ -239,14 +255,14 @@ public class GradingAssistant {
         for(int i = 0; i < leaves.size(); i++) idByGrade.put(leaves.get(i).getCore(), i);
         Map<GradeElement, GradingResponse.Position> byGrade = new HashMap<>();
         response.positions().forEach((id, position) -> byGrade.put(leaves.get(id).getCore(), position));
-        
+
         int[] columnY = {(int) (Element.GRID_HEIGHT * 0.03)};
         // Per page, where the next grade may start: two answers close together must not give overlapping grades
         Map<Integer, Integer> nextFreeY = new HashMap<>();
         // Per exercise path, the page and x of its last located answer: unanswered lines are listed there
         Map<String, GradingResponse.Position> lastAnswer = new HashMap<>();
         List<GradeElement> unanswered = new ArrayList<>();
-        
+
         for(GradeElement core : grades){
             if(core.getValue() == -1) continue;
             boolean leaf = idByGrade.containsKey(core);
@@ -280,7 +296,7 @@ public class GradingAssistant {
             nextFreeY.put(position.page(), y + lineHeight(core, page) + remark(page, position.startX(), y + lineHeight(core, page), position.x(), remark));
             lastAnswer.put(core.getParentPath(), position);
         }
-        
+
         for(GradeElement core : unanswered){
             GradingResponse.Position anchor = lastAnswer.get(core.getParentPath());
             if(anchor == null){
@@ -297,7 +313,7 @@ public class GradingAssistant {
             nextFreeY.put(anchor.page(), y + lineHeight(core, page) + remark(page, anchor.startX(), y + lineHeight(core, page), anchor.x(), text));
         }
     }
-    
+
     private static void placeInColumn(GradeElement core, int[] columnY){
         PageRenderer firstPage = MainWindow.mainScreen.document.getPage(0);
         if(core.getPageNumber() != 0) core.switchPage(0);
@@ -305,7 +321,7 @@ public class GradingAssistant {
         core.setRealY(columnY[0]);
         columnY[0] += lineHeight(core, firstPage);
     }
-    
+
     /** A check (full marks) or a cross at markX, then the grade just after it, on the same line. */
     private static void markAndGrade(GradeElement core, PageRenderer page, int markX, int y, double markWidth){
         String mark = core.getValue() >= core.getTotal() ? "✓" : "✗";
@@ -313,7 +329,7 @@ public class GradingAssistant {
         core.setRealX((int) (markX + markWidth + GAP));
         core.setRealY(y);
     }
-    
+
     /** Writes the remark in red at (x, y), wrapped to the right edge of the page; returns the height it takes, in grid units. */
     private static int remark(PageRenderer page, int x, int y, double startFraction, String remark){
         if(remark == null || remark.isBlank()) return 0;
@@ -324,16 +340,16 @@ public class GradingAssistant {
         int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * REMARK_SIZE * 0.5 / lineWidth)));
         return page.toGridY(lines * REMARK_SIZE * 1.3);
     }
-    
+
     private static double markSize(GradeElement core){
         return GradeTab.getTierFont(GradeTreeView.getElementTier(core.getParentPath())).getSize();
     }
-    
+
     // Balsamiq Sans is the only bundled font with check and cross glyphs, so the exported PDF can draw them.
     private static javafx.scene.text.Font penFont(boolean bold, double size){
         return FontUtils.getFont("Balsamiq Sans", false, bold, size);
     }
-    
+
     /** Position of the first line under this exercise that the model located, or null. */
     private static GradingResponse.Position firstPlacedLine(GradeElement parent, List<GradeTreeItem> leaves, Map<GradeElement, GradingResponse.Position> byGrade){
         String path = parent.getParentPath() + "\\" + parent.getName();
@@ -343,7 +359,7 @@ public class GradingAssistant {
         }
         return null;
     }
-    
+
     // From the tier font size: the measured text height is not reliable right after the value changes.
     private static int lineHeight(GradeElement core, PageRenderer page){
         double fontSize = GradeTab.getTierFont(GradeTreeView.getElementTier(core.getParentPath())).getSize();
