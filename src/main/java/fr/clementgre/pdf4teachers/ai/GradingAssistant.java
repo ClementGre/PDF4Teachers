@@ -191,6 +191,6 @@ public class GradingAssistant {
 
     private static javafx.scene.text.Font defaultFont(){
         String name = MainWindow.userData.textLastFontName.isEmpty() ? "Open Sans" : MainWindow.userData.textLastFontName;
-        return FontUtils.getFont(name, MainWindow.userData.textLastFontItalic, MainWindow.userData.textLastFontBold, MainWindow.userData.textLastFontSize);
+        return FontUtils.getFont(name, MainWindow.userData.textLastFontItalic, MainWindow.userData.textLastFontBold, Main.settings.aiAppreciationSize.getValue());
     }
 }

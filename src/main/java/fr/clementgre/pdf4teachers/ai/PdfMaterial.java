@@ -84,6 +84,22 @@ public class PdfMaterial {
         g.drawString(text, x, baseline);
     }
     
+    /** A zone of a page (fractions of its size) as a grayscale JPEG at 300 DPI: a close-up for small handwriting. */
+    public static byte[] renderCrop(File pdf, int page, double x0, double y0, double x1, double y1) throws IOException {
+        try(PDDocument doc = Loader.loadPDF(pdf)){
+            BufferedImage image = new PDFRenderer(doc).renderImageWithDPI(page, 300, ImageType.GRAY);
+            int left = (int) (clamp(x0) * image.getWidth()), top = (int) (clamp(y0) * image.getHeight());
+            int width = Math.max(1, (int) (clamp(x1) * image.getWidth()) - left), height = Math.max(1, (int) (clamp(y1) * image.getHeight()) - top);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if(!ImageIO.write(image.getSubimage(left, top, width, height), "jpg", out)) throw new IOException("No JPEG writer available");
+            return out.toByteArray();
+        }
+    }
+    
+    private static double clamp(double fraction){
+        return Math.max(0, Math.min(1, fraction));
+    }
+    
     /** Each page as a grayscale JPEG with rulers. */
     public static List<byte[]> renderPages(File pdf) throws IOException {
         // Not the document the app displays

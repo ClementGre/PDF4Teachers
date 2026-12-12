@@ -1,5 +1,6 @@
 package fr.clementgre.pdf4teachers.ai;
 
+import fr.clementgre.pdf4teachers.Main;
 import fr.clementgre.pdf4teachers.document.editions.elements.Element;
 import fr.clementgre.pdf4teachers.document.editions.elements.GradeElement;
 import fr.clementgre.pdf4teachers.document.editions.elements.TextElement;
@@ -20,7 +21,6 @@ import java.util.Map;
 class GradeLayout {
 
     private static final double GAP = Element.GRID_WIDTH * 0.004;
-    private static final double REMARK_SIZE = 10;
 
     /**
      * Grade and mark after each answer, remark under it, exercise one line above its first question, total top right.
@@ -114,9 +114,10 @@ class GradeLayout {
         double maxWidthPercent = Math.max(15, Math.min(95, (0.99 - startFraction) * 100));
         // Estimate: the text is not laid out yet
         double lineWidth = PageRenderer.PAGE_WIDTH * maxWidthPercent / 100;
-        int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * REMARK_SIZE * 0.5 / lineWidth)));
-        int height = page.toGridY(lines * REMARK_SIZE * 1.3);
-        page.addElement(new TextElement(x, onPage(y, height), page.getPage(), true, remark, Color.RED, penFont(false, REMARK_SIZE), maxWidthPercent), true, UType.ELEMENT);
+        double size = Main.settings.aiRemarkSize.getValue();
+        int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * size * 0.5 / lineWidth)));
+        int height = page.toGridY(lines * size * 1.3);
+        page.addElement(new TextElement(x, onPage(y, height), page.getPage(), true, remark, Color.RED, penFont(false, size), maxWidthPercent), true, UType.ELEMENT);
         return height;
     }
 

@@ -53,6 +53,20 @@ class PdfMaterialTest {
     }
     
     @Test
+    void cropsAZoneAt300Dpi(@TempDir Path dir) throws Exception {
+        File file = dir.resolve("a4.pdf").toFile();
+        try(PDDocument doc = new PDDocument()){
+            doc.addPage(new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4));
+            doc.addPage(new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4));
+            doc.save(file);
+        }
+        byte[] crop = PdfMaterial.renderCrop(file, 1, 0.5, 0.25, 1, 0.75);
+        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(crop));
+        assertEquals(1240, image.getWidth(), 3);  // half of 210 mm at 300 DPI
+        assertEquals(1754, image.getHeight(), 3); // half of 297 mm
+    }
+    
+    @Test
     void rulerMarksTheEdgesAndLeavesTheMiddleBlank(){
         java.awt.image.BufferedImage page = new java.awt.image.BufferedImage(1000, 2000, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
         java.awt.Graphics2D g = page.createGraphics();
