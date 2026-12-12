@@ -18,15 +18,9 @@ public class GradeScaleProposal {
     public record Mismatch(String name, double declared, double sum) {}
 
     public static String system(){
-        return """
-                Tu reçois le corrigé d'une évaluation, avec son barème (les points sont souvent entre crochets).
-                Donne la structure du barème sur deux niveaux au maximum : exercice, puis question (a, b, c...).
-                Additionne les sous-points d'une même question : c) 1) et c) 2) donnent une seule question c).
-                Un exercice sans questions (par exemple un QCM) a une liste de questions vide. Exclus les bonus hors barème.
-                Réponds uniquement par un objet JSON, sans autre texte :
-                {"lignes": [{"nom": "Exercice 1", "total": 4, "questions": [{"nom": "a", "total": 1}, ...]}, ...]}""";
+        return Prompts.load("scale-system.txt");
     }
-
+    
     public static List<Line> parse(String modelText){
         List<Line> lines = new ArrayList<>();
         if(GradingResponse.loadJson(modelText).get("lignes") instanceof List<?> items){

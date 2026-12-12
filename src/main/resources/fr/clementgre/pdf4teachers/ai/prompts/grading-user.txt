@@ -1,0 +1,7 @@
+La copie a {pages} pages, dans l'ordre des images.
+
+Barème (identifiant | ligne | total) :
+{bareme}
+
+Corrigé :
+{corrige}
