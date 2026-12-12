@@ -88,12 +88,21 @@ dependencies {
     implementation 'net.java.dev.jna:jna:5.12.1'
     implementation 'net.java.dev.jna:jna-platform:5.12.1'
     implementation 'org.jetbrains:annotations:24.0.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 def os = org.gradle.internal.os.OperatingSystem.current()
 def aarch64 = System.getProperty("os.arch") == "aarch64"
 
-version = "1.4.4"
+version = "1.4.4-edu.1"
+// jpackage wants numbers only, and higher than the official 1.4.4 for an MSI to install over it
+def installerVersion = "1.4.5"
 description = "PDF students assessments editor"
 //frenchDescription="Éditeur de copies PDF"
 
@@ -144,7 +153,7 @@ if(os.windows){
             exec {
                 workingDir './build'
                 commandLine 'cmd', '/C', "if exist .\\AutoPackage (rmdir /s /q AutoPackage) && mkdir AutoPackage &&" +
-                        "copy .\\jpackage\\PDF4Teachers-" + version + ".msi .\\AutoPackage\\PDF4Teachers-Windows-" + version + ".msi &&" +
+                        "copy .\\jpackage\\PDF4Teachers-" + installerVersion + ".msi .\\AutoPackage\\PDF4Teachers-Windows-" + version + ".msi &&" +
                         "cd jpackage && jar -cfM ..\\AutoPackage\\PDF4Teachers-Windows-" + version + ".zip .\\PDF4Teachers"
             }
         }
@@ -158,8 +167,8 @@ if(os.windows){
                 workingDir './build'
                 commandLine 'bash', '-c', "rm -R ./AutoPackage ;" +
                         "mkdir -p ./AutoPackage/debian/DEBIAN ./AutoPackage/other/pdf4teachers ;" +
-                        "dpkg-deb -x ./jpackage/pdf4teachers_" + version + "_amd64.deb ./AutoPackage/debian/ ;" +
-                        "dpkg-deb -e ./jpackage/pdf4teachers_" + version + "_amd64.deb ./AutoPackage/debian/DEBIAN ;" +
+                        "dpkg-deb -x ./jpackage/pdf4teachers_" + installerVersion + "_amd64.deb ./AutoPackage/debian/ ;" +
+                        "dpkg-deb -e ./jpackage/pdf4teachers_" + installerVersion + "_amd64.deb ./AutoPackage/debian/DEBIAN ;" +
                         "sed -i 's/libasound2t64/libasound2/g' ./AutoPackage/debian/DEBIAN/control ;" +
                         "cp ../distribution/linux/PDF4Teachers.png ./AutoPackage/debian/opt/pdf4teachers/lib/PDF4Teachers.png ;" +
                         "cp ../distribution/linux/pdf4teachers.desktop ./AutoPackage/debian/opt/pdf4teachers/lib/pdf4teachers-PDF4Teachers.desktop ;" +
@@ -240,7 +249,7 @@ jlink {
         installerOptions = [
                 '--description', project.description,
                 '--copyright', 'Copyrigth 2019-2022 Clément Grennerat',
-                '--app-version', project.version,
+                '--app-version', installerVersion,
                 '--vendor', "Clément Grennerat",
                 '--type', installerType
         ] as List<String>

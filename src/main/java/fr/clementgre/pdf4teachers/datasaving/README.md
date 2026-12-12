@@ -20,6 +20,8 @@ or `SettingObject`.
   YAML hierarchy, but also a title, description, an image etc. because almost every `Setting` is shown in
   the `MenuBar` (`.panel.MenuBar`).
 
+`SecretSetting` stores the AI API key encrypted, with the key in `secret.key` (see `utils.SecretBox`).
+
 Classes that extends `SimpleConfig` in `.datasaving.simpleconfigs` do not use reflexion.
 When a simple config is loaded, the data is directly loaded onto the app ui.
 When the data is saved, the data is directly taken from the app ui.

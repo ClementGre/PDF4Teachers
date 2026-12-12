@@ -1,0 +1,53 @@
+# Builds the installers on each OS when a version tag is pushed, and attaches them to the GitHub release.
+name: release
+
+on:
+  push:
+    tags: ['*-edu.*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+          - os: windows-latest
+          - os: macos-13
+            dmg: MacOSX
+          - os: macos-14
+            dmg: MacOSX-Aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Linux and Windows installers
+        if: runner.os != 'macOS'
+        shell: bash
+        run: ./gradlew autoPackage -PjdkPath="$JAVA_HOME"
+
+      # The official macOS build uses DMG Canvas, a paid tool: here jpackage makes the .dmg
+      - name: macOS installer
+        if: runner.os == 'macOS'
+        run: |
+          ./gradlew jpackage -PjdkPath="$JAVA_HOME"
+          mkdir -p build/AutoPackage
+          cp build/jpackage/*.dmg "build/AutoPackage/PDF4Teachers-${{ matrix.dmg }}-${GITHUB_REF_NAME}.dmg"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: PDF4Teachers ${{ github.ref_name }}
+          draft: true
+          files: |
+            build/AutoPackage/*.deb
+            build/AutoPackage/*.tar.gz
+            build/AutoPackage/*.msi
+            build/AutoPackage/*.zip
+            build/AutoPackage/*.dmg

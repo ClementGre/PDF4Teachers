@@ -1,0 +1,14 @@
+## fr.clementgre.pdf4teachers.ai
+
+AI grading help, off by default. It sends the open copy, the grade scale and an answer key to an OpenAI-compatible
+model, then puts grades, remarks and an appreciation on the copy. One Ctrl+Z undoes it.
+
+- `GradingAssistant` : Grades tab button, dialogs, applies the result.
+- `BackgroundCall` : runs the call in a thread behind a wait dialog.
+- `GradeLayout` : places grades and remarks on the pages.
+- `AlbertClient` : HTTP call to `{url}/chat/completions`.
+- `PdfMaterial` : answer key text, copy pages as JPEG with rulers.
+- `Prompts`, `GradingPrompt` : the prompts, in `src/main/resources/.../ai/prompts/*.txt`.
+- `GradingResponse` : reads the model answer and computes the multiple choice grade.
+- `GradeScaleProposal` : reads the grade scale from the answer key.
+- `UndoGroup` : makes the proposal one undo step.

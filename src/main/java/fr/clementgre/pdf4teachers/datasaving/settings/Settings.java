@@ -146,6 +146,32 @@ public class Settings {
     
     
     @SettingObject
+    public BooleanSetting aiEnabled = new BooleanSetting(false, true, SVGPathIcons.STAR, "aiEnabled",
+            "settings.aiEnabled.title", "settings.aiEnabled.tooltip");
+    @SettingObject
+    public StringSetting aiUrl = new StringSetting("http://127.0.0.1:8080/v1", true, SVGPathIcons.WIFI, "aiUrl",
+            "settings.aiUrl.title", "settings.aiUrl.tooltip");
+    @SettingObject
+    public StringSetting aiModel = new StringSetting("openweight-medium", true, SVGPathIcons.WRENCH, "aiModel",
+            "settings.aiModel.title", "settings.aiModel.tooltip");
+    
+    // StringSetting type: the loader matches the exact field type
+    @SettingObject
+    public StringSetting aiKey = new SecretSetting(true, SVGPathIcons.LOCK, "aiKey",
+            "settings.aiKey.title", "settings.aiKey.tooltip");
+    
+    @SettingObject
+    public IntSetting aiRemarkSize = new IntSetting(10, true, 6, 30, 1, false, false, SVGPathIcons.TEXT_HEIGHT, "aiRemarkSize",
+            "settings.aiRemarkSize.title", "settings.aiRemarkSize.tooltip");
+    @SettingObject
+    public IntSetting aiAppreciationSize = new IntSetting(14, true, 6, 40, 1, false, false, SVGPathIcons.TEXT_HEIGHT, "aiAppreciationSize",
+            "settings.aiAppreciationSize.title", "settings.aiAppreciationSize.tooltip");
+    
+    @SettingsGroup(title = "settings.group.ai")
+    public Setting<?>[] aiGroup = {aiEnabled, aiUrl, aiModel, aiKey, aiRemarkSize, aiAppreciationSize};
+    
+    
+    @SettingObject
     public DoubleSetting zoom = new DoubleSetting(1d, true, .25, 4, .25, false, false, SVGPathIcons.SEARCH, "zoom",
             "settings.zoom", "settings.zoom.tooltip");
     

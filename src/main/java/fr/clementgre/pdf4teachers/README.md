@@ -5,6 +5,7 @@ initialising MainWindow after checking/defining the language of the app and afte
 
 #### Packages
 
+- ``fr.clementgre.pdf4teachers.ai`` : AI grading help (OpenAI-compatible API).
 - ``fr.clementgre.pdf4teachers.components`` : Custom JavaFX components (extends an instanceof Control).
 - ``fr.clementgre.pdf4teachers.datasaving`` : Classes that saves app data in YAML files.
 - ``fr.clementgre.pdf4teachers.document`` : Everything that manage the current document (Editions (load, save, export,

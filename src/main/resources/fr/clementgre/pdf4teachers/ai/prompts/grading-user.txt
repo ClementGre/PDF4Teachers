@@ -1,0 +1,8 @@
+La copie est envoyée en {images} images, dans l'ordre.
+
+Barème (identifiant | ligne | total) :
+{bareme}
+
+Corrigé :
+{corrige}
+{consignes}

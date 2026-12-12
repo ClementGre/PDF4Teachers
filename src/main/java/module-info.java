@@ -8,6 +8,7 @@ open module fr.clementgre.pdf4teachers {
     requires java.sql;
     requires java.desktop;
     requires java.management;
+    requires java.net.http;
     requires jdk.crypto.cryptoki;
     requires jdk.accessibility;
     
