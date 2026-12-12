@@ -103,7 +103,8 @@ class GradeLayout {
     /** Check (full marks) or cross, then the grade. */
     private static void markAndGrade(GradeElement core, PageRenderer page, int markX, int y, double markWidth, boolean withMark){
         String mark = core.getValue() >= core.getTotal() ? "✓" : "✗";
-        if(withMark) page.addElement(new TextElement(markX, y, page.getPage(), true, mark, Color.RED, penFont(true, markSize(core)), 0), true, UType.ELEMENT);
+        // The mark belongs to the grade: none when the grade's level is hidden
+        if(withMark && core.isShouldVisible()) page.addElement(new TextElement(markX, y, page.getPage(), true, mark, Color.RED, penFont(true, markSize(core)), 0), true, UType.ELEMENT);
         core.setRealX((int) (markX + markWidth + GAP));
         core.setRealY(y);
     }
