@@ -1,6 +1,7 @@
 package fr.clementgre.pdf4teachers.ai;
 
 import fr.clementgre.pdf4teachers.Main;
+import fr.clementgre.pdf4teachers.datasaving.settings.SecretSetting;
 import fr.clementgre.pdf4teachers.ai.GradingPrompt.ScaleLine;
 import fr.clementgre.pdf4teachers.document.editions.Edition;
 import fr.clementgre.pdf4teachers.document.editions.elements.Element;
@@ -110,7 +111,10 @@ public class GradingAssistant {
     }
 
     private static AlbertClient newClient(){
-        return new AlbertClient(Main.settings.aiUrl.getValue(), Main.settings.aiModel.getValue());
+        // An environment variable wins over the stored key, for those who keep secrets out of files
+        String key = System.getenv("PDF4TEACHERS_AI_KEY");
+        if(key == null || key.isBlank()) key = ((SecretSetting) Main.settings.aiKey).getSecret();
+        return new AlbertClient(Main.settings.aiUrl.getValue(), Main.settings.aiModel.getValue(), key);
     }
 
     private static String pathOf(GradeElement core){

@@ -24,6 +24,20 @@ class AlbertClientTest {
     }
     
     @Test
+    void sendsTheKeyAsBearer() throws Exception {
+        var request = new AlbertClient("https://api.example.org/v1", "m", "k-123").request("{}");
+        assertEquals("Bearer k-123", request.headers().firstValue("Authorization").orElse(null));
+        assertTrue(new AlbertClient("http://127.0.0.1:8080/v1", "m", "").request("{}").headers().firstValue("Authorization").isEmpty());
+    }
+    
+    @Test
+    void refusesToSendAKeyOverPlainHttpToAnotherMachine(){
+        assertThrows(IOException.class, () -> new AlbertClient("http://ai.example.org/v1", "m", "k").request("{}"));
+        assertDoesNotThrow(() -> new AlbertClient("http://localhost:11434/v1", "m", "k").request("{}"));
+        assertDoesNotThrow(() -> new AlbertClient("http://ai.example.org/v1", "m", "").request("{}"));
+    }
+    
+    @Test
     void extractsAssistantContent() throws Exception {
         assertEquals("ok", AlbertClient.extractContent(200, "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}"));
     }
@@ -35,7 +49,7 @@ class AlbertClientTest {
             port = socket.getLocalPort(); // free port, closed again: nothing listens there
         }
         String url = "http://127.0.0.1:" + port + "/v1";
-        IOException e = assertThrows(IOException.class, () -> new AlbertClient(url, "m").complete("s", "u", List.of()));
+        IOException e = assertThrows(IOException.class, () -> new AlbertClient(url, "m", "").complete("s", "u", List.of()));
         assertNotNull(e.getMessage());
         assertTrue(e.getMessage().contains(url));
     }

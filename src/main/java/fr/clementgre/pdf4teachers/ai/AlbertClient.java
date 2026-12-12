@@ -27,18 +27,17 @@ public class AlbertClient {
     
     private final String baseUrl;
     private final String model;
-    
-    public AlbertClient(String baseUrl, String model){
+    private final String apiKey;
+
+    /** apiKey may be empty: local servers such as llm-proxy or Ollama need none. */
+    public AlbertClient(String baseUrl, String model, String apiKey){
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.model = model;
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
     }
-    
+
     public String complete(String system, String user, List<byte[]> jpegPages) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/chat/completions"))
-                .timeout(TIMEOUT)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(buildBody(model, system, user, jpegPages), StandardCharsets.UTF_8))
-                .build();
+        HttpRequest request = request(buildBody(model, system, user, jpegPages));
         try(HttpClient client = HttpClient.newHttpClient()){
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return extractContent(response.statusCode(), response.body());
@@ -48,6 +47,25 @@ public class AlbertClient {
         }
     }
     
+    HttpRequest request(String body) throws IOException {
+        URI uri = URI.create(baseUrl + "/chat/completions");
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
+                .timeout(TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        if(!apiKey.isEmpty()){
+            // A key sent in clear over the network could be read on the way: only https, or plain http to this machine
+            if(!"https".equalsIgnoreCase(uri.getScheme()) && !isLoopback(uri.getHost()))
+                throw new IOException("The API key is only sent over https (or to this computer): " + baseUrl);
+            builder.header("Authorization", "Bearer " + apiKey);
+        }
+        return builder.build();
+    }
+
+    private static boolean isLoopback(String host){
+        return host != null && (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("::1") || host.equals("[::1]"));
+    }
+
     public static String buildBody(String model, String system, String user, List<byte[]> jpegPages){
         StringWriter out = new StringWriter();
         try(JsonGenerator json = new JsonFactory().createGenerator(out)){
