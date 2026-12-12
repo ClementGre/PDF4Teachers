@@ -15,9 +15,15 @@ public class GradingPrompt {
                 Pour chaque ligne, indique aussi où commence sa réponse sur la copie (l'étiquette de la question, par exemple « a) ») :
                 numéro de page à partir de 1 dans l'ordre des images, puis x et y lus sur les règles graduées de 0 à 100 dessinées sur chaque image
                 (règle du haut pour x, règles de gauche et de droite pour y, 0 en haut et 100 en bas). Lis la graduation à la hauteur exacte de l'étiquette.
+                Donne aussi "fin" : la graduation x, sur la règle du haut, où se termine la dernière ligne de la réponse.
                 Si une question n'a aucune réponse sur la copie, ne donne pas de position pour sa ligne.
+                Pour chaque ligne qui n'a pas tous ses points, écris une remarque courte (une ou deux lignes) : la bonne réponse tirée du corrigé,
+                éventuellement précédée de ce que tu as lu (par exemple « Lu : [14, 10, 8, 21, 6]. Il manque le 17. »).
+                Pour une question sans réponse, la remarque donne aussi la bonne réponse, jamais seulement « Réponse vide ».
+                Pour un QCM, la remarque liste chaque réponse avec ✓ ou ✗ (par exemple « ✓1 ✓2 ✗3 »).
                 Réponds uniquement par un objet JSON, sans autre texte :
-                {"notes": {"<id>": <note>, ...}, "positions": {"<id>": {"page": <n>, "x": <x>, "y": <y>}, ...}, "appreciation": "<2 à 3 phrases bienveillantes adressées à l'élève>"}""";
+                {"notes": {"<id>": <note>, ...}, "positions": {"<id>": {"page": <n>, "x": <x>, "y": <y>, "fin": <x de fin>}, ...},
+                 "remarques": {"<id>": "<remarque>", ...}, "appreciation": "<2 à 3 phrases bienveillantes adressées à l'élève>"}""";
     }
 
     public static String user(List<ScaleLine> lines, String answerKey, int pageCount){

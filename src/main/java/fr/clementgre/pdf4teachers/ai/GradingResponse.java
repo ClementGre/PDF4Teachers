@@ -8,17 +8,27 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Grades, answer positions and appreciation proposed by the model, read from its text answer.
+ * Grades, answer positions, remarks and appreciation proposed by the model, read from its text answer.
  * grades maps a grade scale line id to its grade, already clamped to [0, total];
- * positions maps a line id to where its answer starts on the copy.
+ * positions maps a line id to where its answer is on the copy; remarks maps a line id to the correction to write under it.
  */
-public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, String appreciation) {
+public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, Map<Integer, String> remarks, String appreciation) {
 
-    /** Start of an answer: 0-based page, x and y as fractions of the page width and height. */
-    public record Position(int page, double x, double y) {
+    /**
+     * An answer on the copy: 0-based page, x and y of its start and x of its end (NaN if unknown),
+     * as fractions of the page width and height.
+     */
+    public record Position(int page, double x, double y, double end) {
         /** Left of the answer, in the margin, never closer than 1 % to the page edge. */
-        public int realX(double gradeWidthGrid){
-            return (int) Math.max(Element.GRID_WIDTH * 0.01, x * Element.GRID_WIDTH - gradeWidthGrid - Element.GRID_WIDTH * 0.005);
+        public int beforeStartX(double widthGrid){
+            return (int) Math.max(Element.GRID_WIDTH * 0.01, x * Element.GRID_WIDTH - widthGrid - Element.GRID_WIDTH * 0.005);
+        }
+        /** Just after the end of the answer, but never past 99 % of the page width. */
+        public int afterEndX(double widthGrid){
+            return (int) Math.min(Element.GRID_WIDTH * 0.99 - widthGrid, end * Element.GRID_WIDTH + Element.GRID_WIDTH * 0.005);
+        }
+        public int startX(){
+            return (int) (x * Element.GRID_WIDTH);
         }
         public int realY(){
             return (int) (y * Element.GRID_HEIGHT);
@@ -46,12 +56,22 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 Double x = toDouble(position.get("x"));
                 Double y = toDouble(position.get("y"));
                 if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
+                Double end = toDouble(position.get("fin"));
                 // The model reads x and y on the 0-100 rulers drawn on the page images
-                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100)));
+                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100)));
+            }
+        }
+        Map<Integer, String> remarks = new HashMap<>();
+        if(map.get("remarques") instanceof Map<?, ?> items){
+            for(Map.Entry<?, ?> entry : items.entrySet()){
+                Integer id = toId(entry.getKey());
+                if(id == null || !totals.containsKey(id) || entry.getValue() == null) continue;
+                String remark = entry.getValue().toString().trim();
+                if(!remark.isEmpty()) remarks.put(id, remark);
             }
         }
         Object appreciation = map.get("appreciation");
-        return new GradingResponse(grades, positions, appreciation == null ? "" : appreciation.toString().trim());
+        return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim());
     }
 
     private static double clamp01(double value){
