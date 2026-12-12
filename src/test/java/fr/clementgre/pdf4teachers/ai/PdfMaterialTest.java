@@ -53,6 +53,24 @@ class PdfMaterialTest {
     }
     
     @Test
+    void closeUpTakesHalfALandscapePageAndAllOfAPortraitOne(@TempDir Path dir) throws Exception {
+        File file = dir.resolve("mixed.pdf").toFile();
+        try(PDDocument doc = new PDDocument()){
+            doc.addPage(new PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(1190.4f, 841.4f))); // A3 landscape
+            doc.addPage(new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4));
+            doc.save(file);
+        }
+        java.awt.image.BufferedImage a3 = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(
+                PdfMaterial.renderCloseUp(file, new GradingResponse.Position(0, 0.6, 0.3, Double.NaN))));
+        assertEquals(2480, a3.getWidth(), 3);           // right half of 420 mm at 300 DPI
+        assertEquals((int) (3507 * 0.6), a3.getHeight(), 3); // 15 % above to 45 % below
+        java.awt.image.BufferedImage a4 = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(
+                PdfMaterial.renderCloseUp(file, new GradingResponse.Position(1, 0.2, 0.05, Double.NaN))));
+        assertEquals(2480, a4.getWidth(), 3);            // full width of 210 mm
+        assertEquals((int) (3508 * 0.5), a4.getHeight(), 3); // clipped at the top: 0 to 50 %
+    }
+    
+    @Test
     void cropsAZoneAt300Dpi(@TempDir Path dir) throws Exception {
         File file = dir.resolve("a4.pdf").toFile();
         try(PDDocument doc = new PDDocument()){

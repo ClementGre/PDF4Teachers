@@ -84,6 +84,17 @@ public class PdfMaterial {
         g.drawString(text, x, baseline);
     }
     
+    /** From 15 % above to 45 % below the answer, on its half of a landscape page or the full width of a portrait one. */
+    public static byte[] renderCloseUp(File pdf, GradingResponse.Position position) throws IOException {
+        boolean landscape;
+        try(PDDocument doc = Loader.loadPDF(pdf)){
+            PDRectangle box = doc.getPage(position.page()).getMediaBox();
+            landscape = box.getWidth() > box.getHeight();
+        }
+        double left = !landscape ? 0 : position.x() < 0.5 ? 0 : 0.5;
+        return renderCrop(pdf, position.page(), left, position.y() - 0.15, landscape ? left + 0.5 : 1, position.y() + 0.45);
+    }
+    
     /** A zone of a page (fractions of its size) as a grayscale JPEG at 300 DPI: a close-up for small handwriting. */
     public static byte[] renderCrop(File pdf, int page, double x0, double y0, double x1, double y1) throws IOException {
         try(PDDocument doc = Loader.loadPDF(pdf)){

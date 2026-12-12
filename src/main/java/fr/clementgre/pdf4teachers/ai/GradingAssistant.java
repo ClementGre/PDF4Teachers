@@ -61,20 +61,39 @@ public class GradingAssistant {
             List<byte[]> pages = PdfMaterial.renderPages(copy);
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
             GradingResponse response = GradingResponse.parse(client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, pages.size()), pages), totals, pages.size());
-            return response.qcms().isEmpty() ? response : withSecondQcmReading(response, client, lines, totals, pages);
+            return response.qcms().isEmpty() ? response : readQcmsAgain(response, client, lines, totals, copy, pages);
         }, response -> apply(leaves, response));
     }
 
-    /** Albert reads the multiple choice letters again; answers read differently are marked as doubtful. */
-    private static GradingResponse withSecondQcmReading(GradingResponse response, AlbertClient client, List<ScaleLine> lines,
-                                                        Map<Integer, Double> totals, List<byte[]> pages) throws InterruptedException {
-        Map<Integer, Integer> questionCounts = new HashMap<>();
-        response.qcms().forEach((id, qcm) -> questionCounts.put(id, qcm.expected().size()));
+    /** QCM letters read again on a 300 DPI close-up; a QCM not located is reread on full pages, doubts marked. */
+    private static GradingResponse readQcmsAgain(GradingResponse response, AlbertClient client, List<ScaleLine> lines,
+                                                 Map<Integer, Double> totals, File copy, List<byte[]> pages) throws InterruptedException {
+        Map<Integer, Map<Integer, String>> closeUps = new HashMap<>();
+        Map<Integer, Integer> notLocated = new HashMap<>();
+        for(Map.Entry<Integer, GradingResponse.Qcm> qcm : response.qcms().entrySet()){
+            int id = qcm.getKey();
+            Map<Integer, Integer> count = Map.of(id, qcm.getValue().expected().size());
+            GradingResponse.Position position = response.positions().get(id);
+            try{
+                if(position == null) throw new IOException("QCM not located");
+                byte[] closeUp = PdfMaterial.renderCloseUp(copy, position);
+                Map<Integer, String> letters = GradingResponse.parseLetters(client.complete(GradingPrompt.qcmLettersSystem(),
+                        GradingPrompt.qcmLettersUser(lines, count), List.of(closeUp))).get(id);
+                if(letters == null || letters.isEmpty()) throw new IOException("No letters in the close-up");
+                closeUps.put(id, letters);
+            }catch(IOException | IllegalArgumentException e){
+                notLocated.putAll(count);
+            }
+        }
+        response = response.withReading(closeUps, totals);
+        if(notLocated.isEmpty()) return response;
         try{
-            String answer = client.complete(GradingPrompt.qcmLettersSystem(), GradingPrompt.qcmLettersUser(lines, questionCounts), pages);
-            return response.withSecondReading(GradingResponse.parseLetters(answer), totals);
+            String answer = client.complete(GradingPrompt.qcmLettersSystem(), GradingPrompt.qcmLettersUser(lines, notLocated), pages);
+            Map<Integer, Map<Integer, String>> second = new HashMap<>(GradingResponse.parseLetters(answer));
+            second.keySet().retainAll(notLocated.keySet());
+            return response.withSecondReading(second, totals);
         }catch(IOException | IllegalArgumentException e){
-            return response.withSecondReading(Map.of(), totals); // No second reading: the first one stands
+            return response; // No second reading: the first one stands
         }
     }
 

@@ -154,6 +154,14 @@ class GradingResponseTest {
     }
     
     @Test
+    void aCloseUpReadingReplacesTheLettersWithoutDoubts(){
+        GradingResponse r = GradingResponse.parse(QCM, totals, 2)
+                .withReading(Map.of(0, Map.of(1, "A", 2, "B", 3, "A", 4, "C", 5, "A", 6, "C", 7, "B", 8, "")), totals);
+        assertEquals("1A ✓  2B ✓  3A ✓  4C ✓  5A ✓  6C ✓  7B ✓  8- ✗ B", r.remarks().get(0));
+        assertEquals(2.0, r.grades().get(0)); // 7 x 0.5, capped at the line total of 2
+    }
+    
+    @Test
     void readsTheSecondReadingLetters(){
         assertEquals(Map.of(0, Map.of(1, "A", 2, "")), GradingResponse.parseLetters("{\"qcm\": {\"0\": {\"1\": \"a\", \"2\": \"\"}, \"x\": 3}}"));
     }

@@ -49,6 +49,16 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         }
     }
 
+    /** Grades and remarks of the multiple choice lines redone with letters read again, which replace the first ones. */
+    public GradingResponse withReading(Map<Integer, Map<Integer, String>> letters, Map<Integer, Double> totals){
+        Map<Integer, Qcm> newQcms = new HashMap<>(qcms);
+        letters.forEach((id, read) -> {
+            Qcm qcm = qcms.get(id);
+            if(qcm != null) newQcms.put(id, new Qcm(letters(read), qcm.expected(), qcm.right(), qcm.wrong(), qcm.blank()));
+        });
+        return new GradingResponse(grades, positions, remarks, appreciation, newQcms).withSecondReading(Map.of(), totals);
+    }
+
     /** Grades and remarks of the multiple choice lines redone with a second reading of their letters. */
     public GradingResponse withSecondReading(Map<Integer, Map<Integer, String>> letters, Map<Integer, Double> totals){
         Map<Integer, Double> newGrades = new HashMap<>(grades);
