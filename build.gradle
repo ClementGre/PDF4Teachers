@@ -244,6 +244,7 @@ jlink {
 
     jpackage {
         targetPlatformName = platform
+        appVersion = installerVersion
 
         installerType = os.windows ? 'msi' : (os.macOsX ? 'dmg' : 'deb')
         installerOptions = [
