@@ -63,11 +63,13 @@ class GradeLayout {
             }
             int y = onPage(Math.max(position.realY(), nextFreeY.getOrDefault(position.page(), 0)), lineHeight(core, page));
             double gradeWidth = page.toGridX(core.getBoundsWidth());
-            double markWidth = page.toGridX(markSize(core) * 0.8);
+            // A multiple choice line has no global mark: its remark marks each answer
+            boolean qcm = response.qcms().containsKey(idByGrade.get(core));
+            double markWidth = qcm ? 0 : page.toGridX(markSize(core) * 0.8);
             int markX = Double.isNaN(position.end())
                     ? (int) Math.max(0, position.beforeStartX(gradeWidth) - GAP - markWidth)
                     : position.afterEndX(markWidth + GAP + gradeWidth);
-            markAndGrade(core, page, markX, y, markWidth);
+            markAndGrade(core, page, markX, y, markWidth, !qcm);
             String remark = response.remarks().get(idByGrade.get(core));
             nextFreeY.put(position.page(), y + lineHeight(core, page) + remark(page, position.startX(), y + lineHeight(core, page), position.x(), remark));
             lastAnswer.put(core.getParentPath(), position);
@@ -83,7 +85,7 @@ class GradeLayout {
             if(core.getPageNumber() != anchor.page()) core.switchPage(anchor.page());
             int y = onPage(nextFreeY.getOrDefault(anchor.page(), anchor.realY()), lineHeight(core, page));
             double markWidth = page.toGridX(markSize(core) * 0.8);
-            markAndGrade(core, page, anchor.startX(), y, markWidth);
+            markAndGrade(core, page, anchor.startX(), y, markWidth, true);
             String remark = response.remarks().get(idByGrade.get(core));
             String text = GradingAssistant.pathOf(core) + (remark == null ? "" : " : " + remark);
             nextFreeY.put(anchor.page(), y + lineHeight(core, page) + remark(page, anchor.startX(), y + lineHeight(core, page), anchor.x(), text));
@@ -99,9 +101,9 @@ class GradeLayout {
     }
 
     /** Check (full marks) or cross, then the grade. */
-    private static void markAndGrade(GradeElement core, PageRenderer page, int markX, int y, double markWidth){
+    private static void markAndGrade(GradeElement core, PageRenderer page, int markX, int y, double markWidth, boolean withMark){
         String mark = core.getValue() >= core.getTotal() ? "✓" : "✗";
-        page.addElement(new TextElement(markX, y, page.getPage(), true, mark, Color.RED, penFont(true, markSize(core)), 0), true, UType.ELEMENT);
+        if(withMark) page.addElement(new TextElement(markX, y, page.getPage(), true, mark, Color.RED, penFont(true, markSize(core)), 0), true, UType.ELEMENT);
         core.setRealX((int) (markX + markWidth + GAP));
         core.setRealY(y);
     }

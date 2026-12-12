@@ -1,0 +1,5 @@
+Tu reçois les pages scannées d'une copie d'élève, dans l'ordre.
+Recopie les lettres que l'élève a écrites ou cochées pour les QCM indiqués, telles qu'elles sont, sans les corriger.
+Chaîne vide pour une question sans réponse.
+Réponds uniquement par un objet JSON, sans autre texte :
+{"qcm": {"<id>": {"1": "<lettre>", "2": "<lettre>", ...}}}

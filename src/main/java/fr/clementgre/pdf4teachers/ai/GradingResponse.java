@@ -8,10 +8,70 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.TreeMap;
 
 /** The model answer: per grade scale line id, the grade (within [0, total]), the answer position and a remark. */
-public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, Map<Integer, String> remarks, String appreciation) {
+public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, Map<Integer, String> remarks,
+                              String appreciation, Map<Integer, Qcm> qcms) {
+
+    /** A multiple choice line: letters read, expected letters, points for right, wrong and blank answers. */
+    public record Qcm(Map<Integer, String> read, Map<Integer, String> expected, double right, double wrong, double blank) {
+
+        /** A question whose two readings differ is doubtful and counted wrong. */
+        double points(Map<Integer, String> second){
+            double points = 0;
+            for(int question : expected.keySet()){
+                String answer = read.getOrDefault(question, "");
+                if(isDoubtful(question, second)) points += wrong;
+                else if(answer.isEmpty()) points += blank;
+                else points += answer.equals(expected.get(question)) ? right : wrong;
+            }
+            return points;
+        }
+
+        /** "1A ✓  2B/D ?  3C ✗ A": letter read, check or cross, right letter when wrong. */
+        String remark(Map<Integer, String> second){
+            List<String> marks = new ArrayList<>();
+            for(int question : expected.keySet()){
+                String answer = read.getOrDefault(question, "");
+                String shown = answer.isEmpty() ? "-" : answer;
+                if(isDoubtful(question, second)){
+                    String other = second.get(question).trim().toUpperCase();
+                    marks.add(question + shown + "/" + (other.isEmpty() ? "-" : other) + " ?");
+                }else if(!answer.isEmpty() && answer.equals(expected.get(question))) marks.add(question + shown + " ✓");
+                else marks.add(question + shown + " ✗ " + expected.get(question));
+            }
+            return String.join("  ", marks);
+        }
+
+        private boolean isDoubtful(int question, Map<Integer, String> second){
+            return second.containsKey(question) && !second.get(question).trim().equalsIgnoreCase(read.getOrDefault(question, ""));
+        }
+    }
+
+    /** Grades and remarks of the multiple choice lines redone with a second reading of their letters. */
+    public GradingResponse withSecondReading(Map<Integer, Map<Integer, String>> letters, Map<Integer, Double> totals){
+        Map<Integer, Double> newGrades = new HashMap<>(grades);
+        Map<Integer, String> newRemarks = new HashMap<>(remarks);
+        qcms.forEach((id, qcm) -> {
+            Map<Integer, String> second = letters.getOrDefault(id, Map.of());
+            newGrades.put(id, Math.max(0, Math.min(totals.get(id), qcm.points(second))));
+            newRemarks.put(id, qcm.remark(second));
+        });
+        return new GradingResponse(newGrades, positions, newRemarks, appreciation, qcms);
+    }
+
+    /** {"qcm": {"<id>": {"1": "A", ...}}}: letters read for each multiple choice line. */
+    public static Map<Integer, Map<Integer, String>> parseLetters(String modelText){
+        Map<Integer, Map<Integer, String>> letters = new HashMap<>();
+        if(loadJson(modelText).get("qcm") instanceof Map<?, ?> items){
+            for(Map.Entry<?, ?> entry : items.entrySet()){
+                Integer id = toId(entry.getKey());
+                if(id != null && entry.getValue() instanceof Map<?, ?> read) letters.put(id, letters(read));
+            }
+        }
+        return letters;
+    }
 
     /** Page (from 0), start x and y, end x (NaN if unknown), as fractions of the page size. */
     public record Position(int page, double x, double y, double end) {
@@ -66,50 +126,38 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 if(!remark.isEmpty()) remarks.put(id, remark);
             }
         }
+        Map<Integer, Qcm> qcms = new HashMap<>();
         if(map.get("qcm") instanceof Map<?, ?> items){
             for(Map.Entry<?, ?> entry : items.entrySet()){
                 Integer id = toId(entry.getKey());
-                if(id != null && totals.containsKey(id) && entry.getValue() instanceof Map<?, ?> qcm) gradeQcm(id, qcm, totals.get(id), grades, remarks);
+                Qcm qcm = entry.getValue() instanceof Map<?, ?> data ? qcm(data) : null;
+                if(id == null || !totals.containsKey(id) || qcm == null) continue;
+                qcms.put(id, qcm);
+                grades.put(id, Math.max(0, Math.min(totals.get(id), qcm.points(Map.of()))));
+                remarks.put(id, qcm.remark(Map.of()));
             }
         }
         Object appreciation = map.get("appreciation");
-        return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim());
+        return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim(), qcms);
     }
 
-    /** The model reads the letters, the code counts. Without the full rule, the model's grade stays. */
-    private static void gradeQcm(int id, Map<?, ?> qcm, double total, Map<Integer, Double> grades, Map<Integer, String> remarks){
-        Double right = toDouble(qcm.get("bonne"));
-        Double wrong = toDouble(qcm.get("fausse"));
-        Double blank = toDouble(qcm.get("vide"));
-        if(right == null || wrong == null || blank == null || !(qcm.get("attendues") instanceof Map<?, ?> expected)) return;
-        Map<?, ?> read = qcm.get("lus") instanceof Map<?, ?> letters ? letters : Map.of();
-
-        double points = 0;
-        List<String> marks = new ArrayList<>();
-        List<Integer> questions = expected.keySet().stream().map(GradingResponse::toId).filter(Objects::nonNull).sorted().toList();
-        for(int question : questions){
-            String answer = letter(read, question);
-            if(answer.isEmpty()){
-                points += blank;
-                marks.add(question + "-");
-            }else if(answer.equals(letter(expected, question))){
-                points += right;
-                marks.add(question + answer + " ✓");
-            }else{
-                points += wrong;
-                marks.add(question + answer + " ✗");
-            }
-        }
-        grades.put(id, Math.max(0, Math.min(total, points)));
-        remarks.put(id, "Lu : " + String.join(" ", marks));
+    /** The model reads the letters, the code counts. Null without the full rule: the model's grade stays. */
+    private static Qcm qcm(Map<?, ?> data){
+        Double right = toDouble(data.get("bonne"));
+        Double wrong = toDouble(data.get("fausse"));
+        Double blank = toDouble(data.get("vide"));
+        if(right == null || wrong == null || blank == null || !(data.get("attendues") instanceof Map<?, ?> expected)) return null;
+        return new Qcm(letters(data.get("lus") instanceof Map<?, ?> read ? read : Map.of()), letters(expected), right, wrong, blank);
     }
 
-    /** Upper case letter for this question, or "". */
-    private static String letter(Map<?, ?> letters, int question){
-        for(Map.Entry<?, ?> entry : letters.entrySet()){
-            if(Objects.equals(toId(entry.getKey()), question)) return entry.getValue() == null ? "" : entry.getValue().toString().trim().toUpperCase();
+    /** Question number to upper case letter ("" when blank), sorted by question. */
+    private static Map<Integer, String> letters(Map<?, ?> raw){
+        Map<Integer, String> letters = new TreeMap<>();
+        for(Map.Entry<?, ?> entry : raw.entrySet()){
+            Integer question = toId(entry.getKey());
+            if(question != null) letters.put(question, entry.getValue() == null ? "" : entry.getValue().toString().trim().toUpperCase());
         }
-        return "";
+        return letters;
     }
 
     private static double clamp01(double value){

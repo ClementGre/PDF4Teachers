@@ -23,6 +23,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.paint.Color;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,8 +60,22 @@ public class GradingAssistant {
             String key = PdfMaterial.answerKeyText(answerKey);
             List<byte[]> pages = PdfMaterial.renderPages(copy);
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
-            return GradingResponse.parse(client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, pages.size()), pages), totals, pages.size());
+            GradingResponse response = GradingResponse.parse(client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, pages.size()), pages), totals, pages.size());
+            return response.qcms().isEmpty() ? response : withSecondQcmReading(response, client, lines, totals, pages);
         }, response -> apply(leaves, response));
+    }
+
+    /** Albert reads the multiple choice letters again; answers read differently are marked as doubtful. */
+    private static GradingResponse withSecondQcmReading(GradingResponse response, AlbertClient client, List<ScaleLine> lines,
+                                                        Map<Integer, Double> totals, List<byte[]> pages) throws InterruptedException {
+        Map<Integer, Integer> questionCounts = new HashMap<>();
+        response.qcms().forEach((id, qcm) -> questionCounts.put(id, qcm.expected().size()));
+        try{
+            String answer = client.complete(GradingPrompt.qcmLettersSystem(), GradingPrompt.qcmLettersUser(lines, questionCounts), pages);
+            return response.withSecondReading(GradingResponse.parseLetters(answer), totals);
+        }catch(IOException | IllegalArgumentException e){
+            return response.withSecondReading(Map.of(), totals); // No second reading: the first one stands
+        }
     }
 
     /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */

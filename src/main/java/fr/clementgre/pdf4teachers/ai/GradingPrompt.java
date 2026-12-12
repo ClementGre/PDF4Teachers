@@ -18,4 +18,15 @@ public class GradingPrompt {
         String scale = lines.stream().map(line -> line.id() + " | " + line.path() + " | " + line.total()).collect(Collectors.joining("\n"));
         return Prompts.load("grading-user.txt", Map.of("pages", String.valueOf(pageCount), "bareme", scale, "corrige", answerKey));
     }
+    
+    public static String qcmLettersSystem(){
+        return Prompts.load("qcm-letters-system.txt");
+    }
+    
+    /** questionCounts: number of questions of each multiple choice line, by line id. */
+    public static String qcmLettersUser(List<ScaleLine> lines, Map<Integer, Integer> questionCounts){
+        String qcms = lines.stream().filter(line -> questionCounts.containsKey(line.id()))
+                .map(line -> line.id() + " | " + line.path() + " | 1 à " + questionCounts.get(line.id())).collect(Collectors.joining("\n"));
+        return Prompts.load("qcm-letters-user.txt", Map.of("qcm", qcms));
+    }
 }

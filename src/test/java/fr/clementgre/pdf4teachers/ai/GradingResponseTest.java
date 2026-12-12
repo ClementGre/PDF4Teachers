@@ -125,7 +125,7 @@ class GradingResponseTest {
         GradingResponse r = GradingResponse.parse(QCM, totals, 2);
         assertEquals(0.25, r.grades().get(0)); // 3 right x 0.5, 5 wrong x -0.25
         assertEquals(1.0, r.grades().get(1));
-        assertEquals("Lu : 1A ✓ 2B ✓ 3C ✗ 4A ✗ 5C ✗ 6A ✗ 7B ✓ 8C ✗", r.remarks().get(0));
+        assertEquals("1A ✓  2B ✓  3C ✗ A  4A ✗ C  5C ✗ A  6A ✗ C  7B ✓  8C ✗ B", r.remarks().get(0));
     }
     
     @Test
@@ -134,7 +134,28 @@ class GradingResponseTest {
                 {"notes": {}, "qcm": {"1": {"lus": {"1": "", "2": "B", "3": null},
                   "attendues": {"1": "A", "2": "A", "3": "A"}, "bonne": 1, "fausse": -1, "vide": 0}}}""", totals, 2);
         assertEquals(0.0, r.grades().get(1));
-        assertEquals("Lu : 1- 2B ✗ 3-", r.remarks().get(1));
+        assertEquals("1- ✗ A  2B ✗ A  3- ✗ A", r.remarks().get(1));
+    }
+    
+    @Test
+    void aSecondReadingThatDiffersMarksADoubtCountedWrong(){
+        GradingResponse r = GradingResponse.parse(QCM, totals, 2).withSecondReading(Map.of(0, Map.of(2, "D")), totals);
+        assertEquals("1A ✓  2B/D ?  3C ✗ A  4A ✗ C  5C ✗ A  6A ✗ C  7B ✓  8C ✗ B", r.remarks().get(0));
+        assertEquals(0.0, r.grades().get(0)); // 2 right, 6 wrong: below 0
+        assertEquals(1.0, r.grades().get(1)); // other lines untouched
+    }
+    
+    @Test
+    void anAgreeingSecondReadingChangesNothing(){
+        GradingResponse first = GradingResponse.parse(QCM, totals, 2);
+        GradingResponse r = first.withSecondReading(Map.of(0, Map.of(1, "A", 2, "b")), totals);
+        assertEquals(first.remarks().get(0), r.remarks().get(0));
+        assertEquals(0.25, r.grades().get(0));
+    }
+    
+    @Test
+    void readsTheSecondReadingLetters(){
+        assertEquals(Map.of(0, Map.of(1, "A", 2, "")), GradingResponse.parseLetters("{\"qcm\": {\"0\": {\"1\": \"a\", \"2\": \"\"}, \"x\": 3}}"));
     }
     
     @Test
