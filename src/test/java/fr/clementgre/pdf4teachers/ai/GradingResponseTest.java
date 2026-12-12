@@ -126,7 +126,7 @@ class GradingResponseTest {
         GradingResponse r = GradingResponse.parse(QCM, totals, 2);
         assertEquals(0.25, r.grades().get(0)); // 3 right x 0.5, 5 wrong x -0.25
         assertEquals(1.0, r.grades().get(1));
-        assertEquals("1A ✓  2B ✓  3C ✗ A  4A ✗ C  5C ✗ A  6A ✗ C  7B ✓  8C ✗ B", r.remarks().get(0));
+        assertEquals("1A ✓  2B ✓  3C ✗ (3A)  4A ✗ (4C)  5C ✗ (5A)  6A ✗ (6C)  7B ✓  8C ✗ (8B)", r.remarks().get(0));
     }
     
     @Test
@@ -135,7 +135,7 @@ class GradingResponseTest {
                 {"notes": {}, "qcm": {"1": {"lus": {"1": "", "2": "B", "3": null},
                   "attendues": {"1": "A", "2": "A", "3": "A"}, "bonne": 1, "fausse": -1, "vide": 0}}}""", totals, 2);
         assertEquals(0.0, r.grades().get(1));
-        assertEquals("1- ✗ A  2B ✗ A  3- ✗ A", r.remarks().get(1));
+        assertEquals("1- ✗ (1A)  2B ✗ (2A)  3- ✗ (3A)", r.remarks().get(1));
     }
     
     @Test

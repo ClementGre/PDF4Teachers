@@ -27,13 +27,13 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
             return points;
         }
         
-        /** "1A ✓  3C ✗ A": letter read, check or cross, right letter when wrong. */
+        /** "1A ✓  3C ✗ (3A)": answer read, check or cross, right answer when wrong. */
         String remark(){
             List<String> marks = new ArrayList<>();
             for(int question : expected.keySet()){
                 String answer = read.getOrDefault(question, "");
                 if(!answer.isEmpty() && answer.equals(expected.get(question))) marks.add(question + answer + " ✓");
-                else marks.add(question + (answer.isEmpty() ? "-" : answer) + " ✗ " + expected.get(question));
+                else marks.add(question + (answer.isEmpty() ? "-" : answer) + " ✗ (" + question + expected.get(question) + ")");
             }
             return String.join("  ", marks);
         }
