@@ -152,7 +152,8 @@ if(os.windows){
         doLast {
             exec {
                 workingDir './build'
-                commandLine 'cmd', '/C', "if exist .\\AutoPackage (rmdir /s /q AutoPackage) && mkdir AutoPackage &&" +
+                // "if exist X (...) && next" would make "next" part of the if: nothing runs when the folder is missing
+                commandLine 'cmd', '/C', "(if exist .\\AutoPackage rmdir /s /q AutoPackage) & mkdir AutoPackage &&" +
                         "copy .\\jpackage\\PDF4Teachers-" + installerVersion + ".msi .\\AutoPackage\\PDF4Teachers-Windows-" + version + ".msi &&" +
                         "cd jpackage && jar -cfM ..\\AutoPackage\\PDF4Teachers-Windows-" + version + ".zip .\\PDF4Teachers"
             }

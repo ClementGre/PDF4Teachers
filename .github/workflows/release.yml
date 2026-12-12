@@ -1,4 +1,4 @@
-# Builds the installers on each OS when a version tag is pushed, and attaches them to the GitHub release.
+# Builds the installers on each OS when a version tag is pushed, then attaches them to one draft release.
 name: release
 
 on:
@@ -23,8 +23,8 @@ jobs:
             dmg: MacOSX-Aarch64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -42,13 +42,30 @@ jobs:
           mkdir -p build/AutoPackage
           cp build/jpackage/*.dmg "build/AutoPackage/PDF4Teachers-${{ matrix.dmg }}-${GITHUB_REF_NAME}.dmg"
 
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          name: PDF4Teachers ${{ github.ref_name }}
-          draft: true
-          files: |
+          name: installers-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
             build/AutoPackage/*.deb
             build/AutoPackage/*.tar.gz
             build/AutoPackage/*.msi
             build/AutoPackage/*.zip
             build/AutoPackage/*.dmg
+
+  # One job creates the release: parallel jobs creating it at once made duplicate drafts
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: PDF4Teachers ${{ github.ref_name }}
+          draft: true
+          body_path: .github/release-notes/${{ github.ref_name }}.md
+          files: installers/*
