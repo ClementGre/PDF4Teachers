@@ -20,6 +20,9 @@ import fr.clementgre.pdf4teachers.utils.dialogs.alerts.CustomAlert;
 import fr.clementgre.pdf4teachers.utils.fonts.FontUtils;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import java.io.File;
@@ -44,7 +47,13 @@ public class GradingAssistant {
         }
         long alreadyFilled = leaves.stream().filter(item -> item.getCore().getValue() != -1).count();
         String replaced = alreadyFilled > 0 ? TR.tr("aiGrading.confirm.replaced", (int) alreadyFilled) : null;
-        if(!askWithAnswerKey(TR.tr("aiGrading.confirm.header"), replaced, TR.tr("aiGrading.confirm.sentTo", Main.settings.aiUrl.getValue()), true)) return;
+        CheckBox erase = null;
+        if(hasPreviousGrading(leaves)){
+            erase = new CheckBox(TR.tr("aiGrading.confirm.erase"));
+            erase.setSelected(true);
+        }
+        if(!askWithAnswerKey(TR.tr("aiGrading.confirm.header"), replaced, TR.tr("aiGrading.confirm.sentTo", Main.settings.aiUrl.getValue()), true, erase)) return;
+        boolean eraseFirst = erase != null && erase.isSelected();
 
         List<ScaleLine> lines = new ArrayList<>();
         Map<Integer, Double> totals = new HashMap<>();
@@ -65,12 +74,12 @@ public class GradingAssistant {
             String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions),
                     images.stream().map(PdfMaterial.PageImage::jpeg).toList());
             return GradingResponse.parse(answer, totals, images.size()).withPagePositions(images.stream().map(PdfMaterial.PageImage::area).toList());
-        }, response -> apply(leaves, response));
+        }, response -> apply(leaves, response, eraseFirst));
     }
 
     /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */
     private static void offerScaleFromAnswerKey(){
-        if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()), false)) return;
+        if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()), false, null)) return;
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         AlbertClient client = newClient();
         BackgroundCall.run(TR.tr("aiGrading.scale.loading"), cancelled ->
@@ -124,7 +133,8 @@ public class GradingAssistant {
     }
 
     /** Confirmation dialog with the answer key and the address. False if cancelled. */
-    private static boolean askWithAnswerKey(String header, String warning, String sentTo, boolean withInstructions){
+    /** erase: an option shown under the text, or null. */
+    private static boolean askWithAnswerKey(String header, String warning, String sentTo, boolean withInstructions, CheckBox erase){
         while(true){
             File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
             boolean hasKey = !MainWindow.userData.aiAnswerKeyPath.isBlank() && answerKey.isFile();
@@ -137,6 +147,11 @@ public class GradingAssistant {
             if(AlbertClient.isUnencryptedRemote(Main.settings.aiUrl.getValue())) details.append("\n\n").append(TR.tr("aiGrading.confirm.unencrypted"));
 
             CustomAlert alert = new CustomAlert(Alert.AlertType.CONFIRMATION, TR.tr("aiGrading.title"), header, details.toString());
+            if(erase != null){
+                Label text = new Label(details.toString());
+                text.setWrapText(true);
+                alert.getDialogPane().setContent(new VBox(10, text, erase));
+            }
             ButtonType run = alert.addDefaultButton(TR.tr("aiGrading.confirm.run"));
             ButtonType change = alert.addButton(TR.tr("aiGrading.confirm.changeAnswerKey"), ButtonPosition.OTHER_LEFT);
             ButtonType instructions = !withInstructions ? null : alert.addButton(TR.tr(rules != null ? "aiGrading.confirm.removeInstructions" : "aiGrading.confirm.addInstructions"), ButtonPosition.OTHER_LEFT);
@@ -163,15 +178,34 @@ public class GradingAssistant {
         return MainWindow.userData.aiInstructionsPath.isBlank() || !file.isFile() ? null : file;
     }
 
-    private static void apply(List<GradeTreeItem> leaves, GradingResponse response){
-        // Only empty grades are placed: the teacher's grades stay where they are
-        List<GradeElement> toLayOut = GradeTreeView.getGradesArray(GradeTreeView.getTotal()).stream()
-                .map(GradeTreeItem::getCore)
-                .filter(core -> core.getValue() == -1 && !core.isAlwaysVisible())
-                .toList();
+    /** Every text of the copy removed and every grade emptied; the grade scale stays. Part of the proposal's undo step. */
+    private static void erasePreviousGrading(List<GradeTreeItem> leaves){
+        for(int i = 0; i < MainWindow.mainScreen.document.getPagesNumber(); i++){
+            PageRenderer page = MainWindow.mainScreen.document.getPage(i);
+            for(Element element : new ArrayList<>(page.getElements())){
+                if(element instanceof TextElement) page.removeElement(element, true, UType.ELEMENT);
+            }
+        }
+        for(GradeTreeItem leaf : leaves) leaf.getCore().setValue(-1);
+    }
 
+    private static boolean hasPreviousGrading(List<GradeTreeItem> leaves){
+        if(leaves.stream().anyMatch(item -> item.getCore().getValue() != -1)) return true;
+        for(int i = 0; i < MainWindow.mainScreen.document.getPagesNumber(); i++){
+            if(MainWindow.mainScreen.document.getPage(i).getElements().stream().anyMatch(element -> element instanceof TextElement)) return true;
+        }
+        return false;
+    }
+
+    private static void apply(List<GradeTreeItem> leaves, GradingResponse response, boolean eraseFirst){
         int[] applied = {0};
         UndoGroup.run(MainWindow.mainScreen.getUndoEngine(), () -> {
+            if(eraseFirst) erasePreviousGrading(leaves);
+            // Only empty grades are placed: the teacher's grades stay where they are
+            List<GradeElement> toLayOut = GradeTreeView.getGradesArray(GradeTreeView.getTotal()).stream()
+                    .map(GradeTreeItem::getCore)
+                    .filter(core -> core.getValue() == -1 && !core.isAlwaysVisible())
+                    .toList();
             for(Map.Entry<Integer, Double> grade : response.grades().entrySet()){
                 GradeElement core = leaves.get(grade.getKey()).getCore();
                 if(core.getValue() == grade.getValue()) continue;
