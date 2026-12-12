@@ -4,8 +4,11 @@ import fr.clementgre.pdf4teachers.document.editions.elements.Element;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.YAMLException;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Grades, answer positions, remarks and appreciation proposed by the model, read from its text answer.
@@ -70,8 +73,53 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 if(!remark.isEmpty()) remarks.put(id, remark);
             }
         }
+        if(map.get("qcm") instanceof Map<?, ?> items){
+            for(Map.Entry<?, ?> entry : items.entrySet()){
+                Integer id = toId(entry.getKey());
+                if(id != null && totals.containsKey(id) && entry.getValue() instanceof Map<?, ?> qcm) gradeQcm(id, qcm, totals.get(id), grades, remarks);
+            }
+        }
         Object appreciation = map.get("appreciation");
         return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim());
+    }
+
+    /**
+     * Grades a multiple choice line from the letters the model read and the answer grid and points it copied from the
+     * answer key: the model reads handwriting, the code counts. Without a complete rule, the model's own grade stays.
+     */
+    private static void gradeQcm(int id, Map<?, ?> qcm, double total, Map<Integer, Double> grades, Map<Integer, String> remarks){
+        Double right = toDouble(qcm.get("bonne"));
+        Double wrong = toDouble(qcm.get("fausse"));
+        Double blank = toDouble(qcm.get("vide"));
+        if(right == null || wrong == null || blank == null || !(qcm.get("attendues") instanceof Map<?, ?> expected)) return;
+        Map<?, ?> read = qcm.get("lus") instanceof Map<?, ?> letters ? letters : Map.of();
+
+        double points = 0;
+        List<String> marks = new ArrayList<>();
+        List<Integer> questions = expected.keySet().stream().map(GradingResponse::toId).filter(Objects::nonNull).sorted().toList();
+        for(int question : questions){
+            String answer = letter(read, question);
+            if(answer.isEmpty()){
+                points += blank;
+                marks.add(question + "-");
+            }else if(answer.equals(letter(expected, question))){
+                points += right;
+                marks.add(question + answer + " ✓");
+            }else{
+                points += wrong;
+                marks.add(question + answer + " ✗");
+            }
+        }
+        grades.put(id, Math.max(0, Math.min(total, points)));
+        remarks.put(id, "Lu : " + String.join(" ", marks));
+    }
+
+    /** The letter for this question number, upper case, or "" if none; keys may be "1" or 1. */
+    private static String letter(Map<?, ?> letters, int question){
+        for(Map.Entry<?, ?> entry : letters.entrySet()){
+            if(Objects.equals(toId(entry.getKey()), question)) return entry.getValue() == null ? "" : entry.getValue().toString().trim().toUpperCase();
+        }
+        return "";
     }
 
     private static double clamp01(double value){

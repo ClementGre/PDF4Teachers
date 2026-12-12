@@ -114,6 +114,38 @@ class GradingResponseTest {
         assertEquals((int) (165400 * 0.5), p.startX());
     }
     
+    private static final String QCM = """
+            {"notes": {"0": 2, "1": 1}, "remarques": {"0": "texte du modèle"}, "qcm": {"0": {
+              "lus": {"1": "A", "2": "b", "3": "C", "4": "A", "5": "C", "6": "A", "7": "B", "8": "C"},
+              "attendues": {"1": "A", "2": "B", "3": "A", "4": "C", "5": "A", "6": "C", "7": "B", "8": "B"},
+              "bonne": 0.5, "fausse": -0.25, "vide": 0}}}""";
+    
+    @Test
+    void computesTheQcmGradeFromLettersAndRule(){
+        GradingResponse r = GradingResponse.parse(QCM, totals, 2);
+        assertEquals(0.25, r.grades().get(0)); // 3 right x 0.5, 5 wrong x -0.25
+        assertEquals(1.0, r.grades().get(1));
+        assertEquals("Lu : 1A ✓ 2B ✓ 3C ✗ 4A ✗ 5C ✗ 6A ✗ 7B ✓ 8C ✗", r.remarks().get(0));
+    }
+    
+    @Test
+    void blankQcmAnswersUseTheBlankPointsAndTheGradeNeverGoesNegative(){
+        GradingResponse r = GradingResponse.parse("""
+                {"notes": {}, "qcm": {"1": {"lus": {"1": "", "2": "B", "3": null},
+                  "attendues": {"1": "A", "2": "A", "3": "A"}, "bonne": 1, "fausse": -1, "vide": 0}}}""", totals, 2);
+        assertEquals(0.0, r.grades().get(1));
+        assertEquals("Lu : 1- 2B ✗ 3-", r.remarks().get(1));
+    }
+    
+    @Test
+    void keepsTheModelGradeWhenTheQcmRuleIsIncomplete(){
+        GradingResponse r = GradingResponse.parse("""
+                {"notes": {"0": 1.5}, "qcm": {"0": {"lus": {"1": "A"}, "attendues": {"1": "A"}}},
+                 "remarques": {"0": "du modèle"}}""", totals, 2);
+        assertEquals(1.5, r.grades().get(0));
+        assertEquals("du modèle", r.remarks().get(0));
+    }
+    
     @Test
     void rejectsTextWithoutJson(){
         assertThrows(IllegalArgumentException.class, () -> GradingResponse.parse("Je ne peux pas.", totals, 2));

@@ -30,6 +30,8 @@ class GradingPromptTest {
         assertTrue(GradingPrompt.system().contains("\"remarques\""));
         assertTrue(GradingPrompt.system().contains("jamais seulement"));
         assertTrue(GradingPrompt.system().contains("À revoir"));
+        assertTrue(GradingPrompt.system().contains("\"qcm\""));
+        assertTrue(GradingPrompt.system().contains("\"attendues\""));
         assertTrue(GradingPrompt.system().contains("ni prénom"));
         assertFalse(GradingPrompt.system().contains("bienveillantes"));
         assertFalse(GradingPrompt.system().matches("(?s).*[«»].*"), "straight quotes only");

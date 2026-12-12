@@ -20,10 +20,14 @@ public class GradingPrompt {
                 Pour chaque ligne qui n'a pas tous ses points, écris une remarque courte (une ou deux lignes) : la bonne réponse tirée du corrigé,
                 éventuellement précédée de ce que tu as lu (par exemple "Lu : [14, 10, 8, 21, 6]. Il manque le 17.").
                 Pour une question sans réponse, la remarque donne aussi la bonne réponse, jamais seulement "Réponse vide".
-                Pour un QCM, la remarque liste chaque réponse avec ✓ ou ✗ (par exemple "✓1 ✓2 ✗3").
+                Pour une ligne de QCM, ne calcule pas la note : recopie les lettres lues sur la copie, telles qu'écrites, sans les corriger
+                (chaîne vide pour une question sans réponse), et reporte depuis le corrigé la grille des bonnes réponses et les points
+                (bonne réponse, mauvaise réponse, absence de réponse) dans "qcm".
                 Réponds uniquement par un objet JSON, sans autre texte :
                 {"notes": {"<id>": <note>, ...}, "positions": {"<id>": {"page": <n>, "x": <x>, "y": <y>, "fin": <x de fin>}, ...},
-                 "remarques": {"<id>": "<remarque>", ...}, "appreciation": "<appréciation>"}
+                 "remarques": {"<id>": "<remarque>", ...},
+                 "qcm": {"<id>": {"lus": {"1": "<lettre>", ...}, "attendues": {"1": "<lettre>", ...}, "bonne": <points>, "fausse": <points>, "vide": <points>}},
+                 "appreciation": "<appréciation>"}
                 L'appréciation est celle d'un professeur de lycée sur une copie : ton formel et impersonnel, ni prénom, ni tutoiement,
                 ni point d'exclamation, ni encouragement générique. Deux ou trois phrases courtes et factuelles : ce qui est acquis,
                 les erreurs principales, puis "À revoir :" suivi des notions précises à retravailler.
