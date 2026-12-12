@@ -2,6 +2,7 @@ package fr.clementgre.pdf4teachers.ai;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -138,41 +139,21 @@ class GradingResponseTest {
     }
     
     @Test
-    void aSecondReadingThatDiffersMarksADoubtCountedWrong(){
-        GradingResponse r = GradingResponse.parse(QCM, totals, 2).withSecondReading(Map.of(0, Map.of(2, "D")), totals);
-        assertEquals("1A ✓  2B/D ?  3C ✗ A  4A ✗ C  5C ✗ A  6A ✗ C  7B ✓  8C ✗ B", r.remarks().get(0));
-        assertEquals(0.0, r.grades().get(0)); // 2 right, 6 wrong: below 0
-        assertEquals(1.0, r.grades().get(1)); // other lines untouched
-    }
-    
-    @Test
-    void anAgreeingSecondReadingChangesNothing(){
-        GradingResponse first = GradingResponse.parse(QCM, totals, 2);
-        GradingResponse r = first.withSecondReading(Map.of(0, Map.of(1, "A", 2, "b")), totals);
-        assertEquals(first.remarks().get(0), r.remarks().get(0));
-        assertEquals(0.25, r.grades().get(0));
-    }
-    
-    @Test
-    void aCloseUpReadingReplacesTheLettersWithoutDoubts(){
-        GradingResponse r = GradingResponse.parse(QCM, totals, 2)
-                .withReading(Map.of(0, Map.of(1, "A", 2, "B", 3, "A", 4, "C", 5, "A", 6, "C", 7, "B", 8, "")), totals);
-        assertEquals("1A ✓  2B ✓  3A ✓  4C ✓  5A ✓  6C ✓  7B ✓  8- ✗ B", r.remarks().get(0));
-        assertEquals(2.0, r.grades().get(0)); // 7 x 0.5, capped at the line total of 2
-    }
-    
-    @Test
-    void readsTheSecondReadingLetters(){
-        assertEquals(Map.of(0, Map.of(1, "A", 2, "")), GradingResponse.parseLetters("{\"qcm\": {\"0\": {\"1\": \"a\", \"2\": \"\"}, \"x\": 3}}"));
-    }
-    
-    @Test
     void keepsTheModelGradeWhenTheQcmRuleIsIncomplete(){
         GradingResponse r = GradingResponse.parse("""
                 {"notes": {"0": 1.5}, "qcm": {"0": {"lus": {"1": "A"}, "attendues": {"1": "A"}}},
                  "remarques": {"0": "du modèle"}}""", totals, 2);
         assertEquals(1.5, r.grades().get(0));
         assertEquals("du modèle", r.remarks().get(0));
+    }
+    
+    @Test
+    void mapsImagePositionsBackToPages(){
+        GradingResponse r = GradingResponse.parse("""
+                {"notes": {}, "positions": {"0": {"page": 2, "x": 40, "y": 30, "fin": 80}, "1": {"page": 3, "x": 10, "y": 50}}}""", totals, 3)
+                .withPagePositions(List.of(new PdfMaterial.ImageArea(0, 0, 0.5), new PdfMaterial.ImageArea(0, 0.5, 1), new PdfMaterial.ImageArea(1, 0, 1)));
+        assertEquals(new GradingResponse.Position(0, 0.7, 0.3, 0.9), r.positions().get(0));
+        assertEquals(new GradingResponse.Position(1, 0.1, 0.5, Double.NaN), r.positions().get(1));
     }
     
     @Test

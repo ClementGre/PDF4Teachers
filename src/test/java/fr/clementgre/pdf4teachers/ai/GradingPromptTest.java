@@ -17,14 +17,7 @@ class GradingPromptTest {
         assertTrue(u.contains("0 | Ex 1 > a | 0.5"));
         assertTrue(u.contains("1 | Ex 2 | 3.5"));
         assertTrue(u.indexOf("Ex 2") < u.indexOf("CORRIGÉ X"));
-        assertTrue(u.contains("3 pages"));
-    }
-    
-    @Test
-    void qcmLettersPromptListsTheQcmLines(){
-        String u = GradingPrompt.qcmLettersUser(List.of(new ScaleLine(0, "QCM", 4)), Map.of(0, 8));
-        assertTrue(u.contains("0 | QCM | 1 à 8"));
-        assertTrue(GradingPrompt.qcmLettersSystem().contains("\"qcm\""));
+        assertTrue(u.contains("3 images"));
     }
     
     @Test
@@ -38,6 +31,8 @@ class GradingPromptTest {
         assertTrue(GradingPrompt.system().contains("\"remarques\""));
         assertTrue(GradingPrompt.system().contains("jamais seulement"));
         assertTrue(GradingPrompt.system().contains("À revoir"));
+        assertTrue(GradingPrompt.system().contains("numéro de l'image"));
+        assertTrue(GradingPrompt.system().contains("strict"));
         assertTrue(GradingPrompt.system().contains("\"qcm\""));
         assertTrue(GradingPrompt.system().contains("\"attendues\""));
         assertTrue(GradingPrompt.system().contains("ni prénom"));

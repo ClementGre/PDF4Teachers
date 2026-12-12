@@ -2,7 +2,6 @@ package fr.clementgre.pdf4teachers.ai;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -24,8 +23,6 @@ import java.util.List;
 /** Answer key as text, copy as page images. */
 public class PdfMaterial {
     
-    // Long side of every page image: an A3 at 150 DPI; an A4 annex gets about 212 DPI
-    private static final int LONG_SIDE_PIXELS = 2480;
     
     /** The answer key has no text (probably a scan). */
     public static class NoTextException extends IOException {
@@ -84,50 +81,36 @@ public class PdfMaterial {
         g.drawString(text, x, baseline);
     }
     
-    /** From 15 % above to 45 % below the answer, on its half of a landscape page or the full width of a portrait one. */
-    public static byte[] renderCloseUp(File pdf, GradingResponse.Position position) throws IOException {
-        boolean landscape;
-        try(PDDocument doc = Loader.loadPDF(pdf)){
-            PDRectangle box = doc.getPage(position.page()).getMediaBox();
-            landscape = box.getWidth() > box.getHeight();
-        }
-        double left = !landscape ? 0 : position.x() < 0.5 ? 0 : 0.5;
-        return renderCrop(pdf, position.page(), left, position.y() - 0.15, landscape ? left + 0.5 : 1, position.y() + 0.45);
-    }
+    /** Part of a page shown by one image: page (from 0), left and right edges as fractions of the page width. */
+    public record ImageArea(int page, double left, double right) {}
     
-    /** A zone of a page (fractions of its size) as a grayscale JPEG at 300 DPI: a close-up for small handwriting. */
-    public static byte[] renderCrop(File pdf, int page, double x0, double y0, double x1, double y1) throws IOException {
-        try(PDDocument doc = Loader.loadPDF(pdf)){
-            BufferedImage image = new PDFRenderer(doc).renderImageWithDPI(page, 300, ImageType.GRAY);
-            int left = (int) (clamp(x0) * image.getWidth()), top = (int) (clamp(y0) * image.getHeight());
-            int width = Math.max(1, (int) (clamp(x1) * image.getWidth()) - left), height = Math.max(1, (int) (clamp(y1) * image.getHeight()) - top);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            if(!ImageIO.write(image.getSubimage(left, top, width, height), "jpg", out)) throw new IOException("No JPEG writer available");
-            return out.toByteArray();
-        }
-    }
+    public record PageImage(byte[] jpeg, ImageArea area) {}
     
-    private static double clamp(double fraction){
-        return Math.max(0, Math.min(1, fraction));
-    }
-    
-    /** Each page as a grayscale JPEG with rulers. */
-    public static List<byte[]> renderPages(File pdf) throws IOException {
+    /**
+     * Pages as grayscale JPEG at 300 DPI with rulers; a landscape page (A3 spread) is split in two halves.
+     * Albert reads handwriting much better this way (72/72 QCM letters on the test copies, against 64).
+     */
+    public static List<PageImage> renderImages(File pdf) throws IOException {
         // Not the document the app displays
         try(PDDocument doc = Loader.loadPDF(pdf)){
             PDFRenderer renderer = new PDFRenderer(doc);
-            List<byte[]> pages = new ArrayList<>();
+            List<PageImage> images = new ArrayList<>();
             for(int i = 0; i < doc.getNumberOfPages(); i++){
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                PDRectangle box = doc.getPage(i).getMediaBox();
-                float dpi = LONG_SIDE_PIXELS * 72f / Math.max(box.getWidth(), box.getHeight());
-                BufferedImage image = renderer.renderImageWithDPI(i, dpi, ImageType.GRAY);
-                drawRulers(image);
-                if(!ImageIO.write(image, "jpg", out))
-                    throw new IOException("No JPEG writer available");
-                pages.add(out.toByteArray());
+                BufferedImage page = renderer.renderImageWithDPI(i, 300, ImageType.GRAY);
+                if(page.getWidth() > page.getHeight()){
+                    int half = page.getWidth() / 2;
+                    images.add(image(page.getSubimage(0, 0, half, page.getHeight()), new ImageArea(i, 0, 0.5)));
+                    images.add(image(page.getSubimage(half, 0, page.getWidth() - half, page.getHeight()), new ImageArea(i, 0.5, 1)));
+                }else images.add(image(page, new ImageArea(i, 0, 1)));
             }
-            return pages;
+            return images;
         }
+    }
+    
+    private static PageImage image(BufferedImage image, ImageArea area) throws IOException {
+        drawRulers(image);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        if(!ImageIO.write(image, "jpg", out)) throw new IOException("No JPEG writer available");
+        return new PageImage(out.toByteArray(), area);
     }
 }

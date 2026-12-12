@@ -1,4 +1,4 @@
-La copie a {pages} pages, dans l'ordre des images.
+La copie est envoyée en {images} images, dans l'ordre.
 
 Barème (identifiant | ligne | total) :
 {bareme}

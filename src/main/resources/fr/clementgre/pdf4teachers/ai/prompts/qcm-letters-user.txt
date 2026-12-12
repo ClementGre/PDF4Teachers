@@ -1,2 +1,0 @@
-QCM à relire (identifiant | ligne | questions) :
-{qcm}

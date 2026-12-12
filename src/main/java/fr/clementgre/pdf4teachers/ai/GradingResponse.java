@@ -16,73 +16,40 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
 
     /** A multiple choice line: letters read, expected letters, points for right, wrong and blank answers. */
     public record Qcm(Map<Integer, String> read, Map<Integer, String> expected, double right, double wrong, double blank) {
-
-        /** A question whose two readings differ is doubtful and counted wrong. */
-        double points(Map<Integer, String> second){
+        
+        double points(){
             double points = 0;
             for(int question : expected.keySet()){
                 String answer = read.getOrDefault(question, "");
-                if(isDoubtful(question, second)) points += wrong;
-                else if(answer.isEmpty()) points += blank;
+                if(answer.isEmpty()) points += blank;
                 else points += answer.equals(expected.get(question)) ? right : wrong;
             }
             return points;
         }
-
-        /** "1A ✓  2B/D ?  3C ✗ A": letter read, check or cross, right letter when wrong. */
-        String remark(Map<Integer, String> second){
+        
+        /** "1A ✓  3C ✗ A": letter read, check or cross, right letter when wrong. */
+        String remark(){
             List<String> marks = new ArrayList<>();
             for(int question : expected.keySet()){
                 String answer = read.getOrDefault(question, "");
-                String shown = answer.isEmpty() ? "-" : answer;
-                if(isDoubtful(question, second)){
-                    String other = second.get(question).trim().toUpperCase();
-                    marks.add(question + shown + "/" + (other.isEmpty() ? "-" : other) + " ?");
-                }else if(!answer.isEmpty() && answer.equals(expected.get(question))) marks.add(question + shown + " ✓");
-                else marks.add(question + shown + " ✗ " + expected.get(question));
+                if(!answer.isEmpty() && answer.equals(expected.get(question))) marks.add(question + answer + " ✓");
+                else marks.add(question + (answer.isEmpty() ? "-" : answer) + " ✗ " + expected.get(question));
             }
             return String.join("  ", marks);
         }
-
-        private boolean isDoubtful(int question, Map<Integer, String> second){
-            return second.containsKey(question) && !second.get(question).trim().equalsIgnoreCase(read.getOrDefault(question, ""));
-        }
     }
-
-    /** Grades and remarks of the multiple choice lines redone with letters read again, which replace the first ones. */
-    public GradingResponse withReading(Map<Integer, Map<Integer, String>> letters, Map<Integer, Double> totals){
-        Map<Integer, Qcm> newQcms = new HashMap<>(qcms);
-        letters.forEach((id, read) -> {
-            Qcm qcm = qcms.get(id);
-            if(qcm != null) newQcms.put(id, new Qcm(letters(read), qcm.expected(), qcm.right(), qcm.wrong(), qcm.blank()));
+    
+    /** Positions given on the images converted to positions on the pages the images show. */
+    public GradingResponse withPagePositions(List<PdfMaterial.ImageArea> areas){
+        Map<Integer, Position> onPages = new HashMap<>();
+        positions.forEach((id, p) -> {
+            PdfMaterial.ImageArea area = areas.get(p.page());
+            double width = area.right() - area.left();
+            onPages.put(id, new Position(area.page(), area.left() + p.x() * width, p.y(), area.left() + p.end() * width));
         });
-        return new GradingResponse(grades, positions, remarks, appreciation, newQcms).withSecondReading(Map.of(), totals);
+        return new GradingResponse(grades, onPages, remarks, appreciation, qcms);
     }
-
-    /** Grades and remarks of the multiple choice lines redone with a second reading of their letters. */
-    public GradingResponse withSecondReading(Map<Integer, Map<Integer, String>> letters, Map<Integer, Double> totals){
-        Map<Integer, Double> newGrades = new HashMap<>(grades);
-        Map<Integer, String> newRemarks = new HashMap<>(remarks);
-        qcms.forEach((id, qcm) -> {
-            Map<Integer, String> second = letters.getOrDefault(id, Map.of());
-            newGrades.put(id, Math.max(0, Math.min(totals.get(id), qcm.points(second))));
-            newRemarks.put(id, qcm.remark(second));
-        });
-        return new GradingResponse(newGrades, positions, newRemarks, appreciation, qcms);
-    }
-
-    /** {"qcm": {"<id>": {"1": "A", ...}}}: letters read for each multiple choice line. */
-    public static Map<Integer, Map<Integer, String>> parseLetters(String modelText){
-        Map<Integer, Map<Integer, String>> letters = new HashMap<>();
-        if(loadJson(modelText).get("qcm") instanceof Map<?, ?> items){
-            for(Map.Entry<?, ?> entry : items.entrySet()){
-                Integer id = toId(entry.getKey());
-                if(id != null && entry.getValue() instanceof Map<?, ?> read) letters.put(id, letters(read));
-            }
-        }
-        return letters;
-    }
-
+    
     /** Page (from 0), start x and y, end x (NaN if unknown), as fractions of the page size. */
     public record Position(int page, double x, double y, double end) {
         /** Left of the answer, at least 1 % from the edge. */
@@ -143,8 +110,8 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 Qcm qcm = entry.getValue() instanceof Map<?, ?> data ? qcm(data) : null;
                 if(id == null || !totals.containsKey(id) || qcm == null) continue;
                 qcms.put(id, qcm);
-                grades.put(id, Math.max(0, Math.min(totals.get(id), qcm.points(Map.of()))));
-                remarks.put(id, qcm.remark(Map.of()));
+                grades.put(id, Math.max(0, Math.min(totals.get(id), qcm.points())));
+                remarks.put(id, qcm.remark());
             }
         }
         Object appreciation = map.get("appreciation");
