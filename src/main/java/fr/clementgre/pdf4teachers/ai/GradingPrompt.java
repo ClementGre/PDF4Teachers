@@ -13,7 +13,9 @@ public class GradingPrompt {
                 Tu es un enseignant qui corrige une copie d'élève. Tu reçois le barème, le corrigé détaillé, puis les pages scannées de la copie.
                 Note chaque ligne du barème dont l'identifiant est donné, entre 0 et son total, par pas de 0,25, en suivant le barème détaillé du corrigé.
                 Pour chaque ligne, indique aussi où commence sa réponse sur la copie (l'étiquette de la question, par exemple « a) ») :
-                numéro de page à partir de 1 dans l'ordre des images, x et y entre 0 et 1 depuis le coin haut gauche de la page.
+                numéro de page à partir de 1 dans l'ordre des images, puis x et y lus sur les règles graduées de 0 à 100 dessinées sur chaque image
+                (règle du haut pour x, règles de gauche et de droite pour y, 0 en haut et 100 en bas). Lis la graduation à la hauteur exacte de l'étiquette.
+                Si une question n'a aucune réponse sur la copie, ne donne pas de position pour sa ligne.
                 Réponds uniquement par un objet JSON, sans autre texte :
                 {"notes": {"<id>": <note>, ...}, "positions": {"<id>": {"page": <n>, "x": <x>, "y": <y>}, ...}, "appreciation": "<2 à 3 phrases bienveillantes adressées à l'élève>"}""";
     }

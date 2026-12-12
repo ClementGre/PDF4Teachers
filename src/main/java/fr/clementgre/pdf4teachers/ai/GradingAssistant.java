@@ -231,6 +231,8 @@ public class GradingAssistant {
         positions.forEach((id, position) -> byGrade.put(leaves.get(id).getCore(), position));
 
         int columnY = (int) (Element.GRID_HEIGHT * 0.03);
+        // Per page, where the next grade may start: two answers close together must not give overlapping grades
+        Map<Integer, Integer> nextFreeY = new HashMap<>();
         for(GradeElement core : grades){
             if(core.getValue() == -1) continue;
             GradingResponse.Position position = core.isRoot() ? null : byGrade.get(core);
@@ -242,7 +244,9 @@ public class GradingAssistant {
                 core.setRealX(position.realX(page.toGridX(core.getBoundsWidth())));
                 // An exercise sits one line above its first question
                 int lineAbove = byGrade.containsKey(core) ? 0 : lineHeight(core, page);
-                core.setRealY(Math.max(0, position.realY() - lineAbove));
+                int y = Math.max(Math.max(0, position.realY() - lineAbove), nextFreeY.getOrDefault(position.page(), 0));
+                core.setRealY(y);
+                nextFreeY.put(position.page(), y + lineHeight(core, page));
             }else{
                 PageRenderer firstPage = MainWindow.mainScreen.document.getPage(0);
                 if(core.getPageNumber() != 0) core.switchPage(0);

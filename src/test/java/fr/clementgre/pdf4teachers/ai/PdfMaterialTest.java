@@ -37,6 +37,26 @@ class PdfMaterialTest {
         assertEquals((byte) 0xD8, pages.get(0)[1]);
     }
     
+    @Test
+    void rulerMarksTheEdgesAndLeavesTheMiddleBlank(){
+        java.awt.image.BufferedImage page = new java.awt.image.BufferedImage(1000, 2000, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+        java.awt.Graphics2D g = page.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, 1000, 2000);
+        g.dispose();
+        PdfMaterial.drawRulers(page);
+        assertTrue(darkPixels(page, 0, 990, 40, 1010) > 0, "tick at 50 % on the left edge");
+        assertTrue(darkPixels(page, 960, 990, 1000, 1010) > 0, "tick at 50 % on the right edge");
+        assertTrue(darkPixels(page, 490, 0, 510, 40) > 0, "tick at 50 % on the top edge");
+        assertEquals(0, darkPixels(page, 200, 200, 800, 1800), "the writing area stays untouched");
+    }
+    
+    private static int darkPixels(java.awt.image.BufferedImage image, int x0, int y0, int x1, int y1){
+        int count = 0;
+        for(int x = x0; x < x1; x++) for(int y = y0; y < y1; y++) if((image.getRGB(x, y) & 0xFF) < 128) count++;
+        return count;
+    }
+    
     private static File blankPdf(Path dir, int pages) throws IOException {
         File file = dir.resolve("blank.pdf").toFile();
         try(PDDocument doc = new PDDocument()){

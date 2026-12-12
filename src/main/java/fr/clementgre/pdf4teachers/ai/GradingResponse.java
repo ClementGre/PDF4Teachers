@@ -46,7 +46,8 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 Double x = toDouble(position.get("x"));
                 Double y = toDouble(position.get("y"));
                 if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
-                positions.put(id, new Position(page.intValue() - 1, clamp01(x), clamp01(y)));
+                // The model reads x and y on the 0-100 rulers drawn on the page images
+                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100)));
             }
         }
         Object appreciation = map.get("appreciation");

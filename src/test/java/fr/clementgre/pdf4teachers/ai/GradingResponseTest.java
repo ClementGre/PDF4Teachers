@@ -68,8 +68,8 @@ class GradingResponseTest {
     
     @Test
     void parsesPositionsWithZeroBasedPages(){
-        GradingResponse r = GradingResponse.parse("{\"notes\": {\"0\": 1}, \"positions\": {\"0\": {\"page\": 2, \"x\": 0.6, \"y\": \"0,3\"}}}", totals, 2);
-        assertEquals(Map.of(0, new GradingResponse.Position(1, 0.6, 0.3)), r.positions());
+        GradingResponse r = GradingResponse.parse("{\"notes\": {\"0\": 1}, \"positions\": {\"0\": {\"page\": 2, \"x\": 60, \"y\": \"30,5\"}}}", totals, 2);
+        assertEquals(Map.of(0, new GradingResponse.Position(1, 0.6, 0.305)), r.positions());
     }
 
     @Test
@@ -86,7 +86,7 @@ class GradingResponseTest {
 
     @Test
     void clampsPositionsInsideThePage(){
-        GradingResponse r = GradingResponse.parse("{\"notes\": {}, \"positions\": {\"0\": {\"page\": 1, \"x\": -0.2, \"y\": 1.4}}}", totals, 2);
+        GradingResponse r = GradingResponse.parse("{\"notes\": {}, \"positions\": {\"0\": {\"page\": 1, \"x\": -20, \"y\": 140}}}", totals, 2);
         assertEquals(new GradingResponse.Position(0, 0, 1), r.positions().get(0));
     }
 

@@ -23,5 +23,7 @@ class GradingPromptTest {
         assertTrue(GradingPrompt.system().contains("\"notes\""));
         assertTrue(GradingPrompt.system().contains("\"appreciation\""));
         assertTrue(GradingPrompt.system().contains("\"positions\""));
+        assertTrue(GradingPrompt.system().contains("règle"));
+        assertTrue(GradingPrompt.system().contains("aucune réponse"));
     }
 }
