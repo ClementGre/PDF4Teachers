@@ -90,6 +90,20 @@ class GradeLayout {
             String text = GradingAssistant.pathOf(core) + (remark == null ? "" : " : " + remark);
             nextFreeY.put(anchor.page(), y + lineHeight(core, page) + remark(page, anchor.startX(), y + lineHeight(core, page), anchor.x(), text));
         }
+        
+        // Lines already graded before (a new run on the same copy): their grade stays put, but they still get their remark
+        for(Map.Entry<Integer, String> remark : response.remarks().entrySet()){
+            GradeElement core = leaves.get(remark.getKey()).getCore();
+            if(grades.contains(core)) continue;
+            GradingResponse.Position position = byGrade.get(core);
+            int pageIndex = position != null ? position.page() : core.getPageNumber();
+            PageRenderer page = MainWindow.mainScreen.document.getPage(pageIndex);
+            int x = position != null ? position.startX() : core.getRealX();
+            int y = (position != null ? position.realY() : core.getRealY()) + lineHeight(core, page);
+            y = Math.max(y, nextFreeY.getOrDefault(pageIndex, 0));
+            double startFraction = position != null ? position.x() : x / Element.GRID_WIDTH;
+            nextFreeY.put(pageIndex, y + remark(page, x, y, startFraction, remark.getValue()));
+        }
     }
 
     private static void placeInColumn(GradeElement core, int[] columnY){
