@@ -93,5 +93,6 @@ class GradeScaleProposalTest {
     void systemPromptAsksForTheJsonShape(){
         assertTrue(GradeScaleProposal.system().contains("\"lignes\""));
         assertTrue(GradeScaleProposal.system().contains("\"questions\""));
+        assertTrue(GradeScaleProposal.system().contains("critère"));
     }
 }

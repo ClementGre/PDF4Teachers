@@ -38,6 +38,21 @@ class PdfMaterialTest {
     }
     
     @Test
+    void rendersEveryPageWithTheSameLongSide(@TempDir Path dir) throws Exception {
+        File file = dir.resolve("mixed.pdf").toFile();
+        try(PDDocument doc = new PDDocument()){
+            doc.addPage(new PDPage(new org.apache.pdfbox.pdmodel.common.PDRectangle(1190.4f, 841.4f))); // A3 landscape
+            doc.addPage(new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4));
+            doc.save(file);
+        }
+        List<byte[]> pages = PdfMaterial.renderPages(file);
+        for(byte[] page : pages){
+            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(page));
+            assertEquals(2480, Math.max(image.getWidth(), image.getHeight()), 2);
+        }
+    }
+    
+    @Test
     void rulerMarksTheEdgesAndLeavesTheMiddleBlank(){
         java.awt.image.BufferedImage page = new java.awt.image.BufferedImage(1000, 2000, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
         java.awt.Graphics2D g = page.createGraphics();

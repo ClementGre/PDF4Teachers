@@ -2,6 +2,7 @@ package fr.clementgre.pdf4teachers.ai;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -23,7 +24,8 @@ import java.util.List;
 /** Answer key as text, copy as page images. */
 public class PdfMaterial {
     
-    private static final int DPI = 150;
+    // Long side of every page image: an A3 at 150 DPI; an A4 annex gets about 212 DPI
+    private static final int LONG_SIDE_PIXELS = 2480;
     
     /** The answer key has no text (probably a scan). */
     public static class NoTextException extends IOException {
@@ -90,7 +92,9 @@ public class PdfMaterial {
             List<byte[]> pages = new ArrayList<>();
             for(int i = 0; i < doc.getNumberOfPages(); i++){
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
-                BufferedImage image = renderer.renderImageWithDPI(i, DPI, ImageType.GRAY);
+                PDRectangle box = doc.getPage(i).getMediaBox();
+                float dpi = LONG_SIDE_PIXELS * 72f / Math.max(box.getWidth(), box.getHeight());
+                BufferedImage image = renderer.renderImageWithDPI(i, dpi, ImageType.GRAY);
                 drawRulers(image);
                 if(!ImageIO.write(image, "jpg", out))
                     throw new IOException("No JPEG writer available");
