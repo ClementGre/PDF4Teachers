@@ -11,15 +11,17 @@ class GradingPromptTest {
     
     @Test
     void userPromptListsLinesThenAnswerKey(){
-        String u = GradingPrompt.user(List.of(new ScaleLine(0, "Ex 1 > a", 0.5), new ScaleLine(1, "Ex 2", 3.5)), "CORRIGÉ X");
+        String u = GradingPrompt.user(List.of(new ScaleLine(0, "Ex 1 > a", 0.5), new ScaleLine(1, "Ex 2", 3.5)), "CORRIGÉ X", 3);
         assertTrue(u.contains("0 | Ex 1 > a | 0.5"));
         assertTrue(u.contains("1 | Ex 2 | 3.5"));
         assertTrue(u.indexOf("Ex 2") < u.indexOf("CORRIGÉ X"));
+        assertTrue(u.contains("3 pages"));
     }
     
     @Test
     void systemPromptAsksForJsonShape(){
         assertTrue(GradingPrompt.system().contains("\"notes\""));
         assertTrue(GradingPrompt.system().contains("\"appreciation\""));
+        assertTrue(GradingPrompt.system().contains("\"positions\""));
     }
 }

@@ -1,5 +1,6 @@
 package fr.clementgre.pdf4teachers.ai;
 
+import fr.clementgre.pdf4teachers.document.editions.elements.Element;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.YAMLException;
 
@@ -7,12 +8,24 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Grades and appreciation proposed by the model, read from its text answer.
- * grades maps a grade scale line id to its grade, already clamped to [0, total].
+ * Grades, answer positions and appreciation proposed by the model, read from its text answer.
+ * grades maps a grade scale line id to its grade, already clamped to [0, total];
+ * positions maps a line id to where its answer starts on the copy.
  */
-public record GradingResponse(Map<Integer, Double> grades, String appreciation) {
+public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position> positions, String appreciation) {
 
-    public static GradingResponse parse(String modelText, Map<Integer, Double> totals){
+    /** Start of an answer: 0-based page, x and y as fractions of the page width and height. */
+    public record Position(int page, double x, double y) {
+        /** Left of the answer, in the margin, never closer than 1 % to the page edge. */
+        public int realX(double gradeWidthGrid){
+            return (int) Math.max(Element.GRID_WIDTH * 0.01, x * Element.GRID_WIDTH - gradeWidthGrid - Element.GRID_WIDTH * 0.005);
+        }
+        public int realY(){
+            return (int) (y * Element.GRID_HEIGHT);
+        }
+    }
+
+    public static GradingResponse parse(String modelText, Map<Integer, Double> totals, int pageCount){
         Map<?, ?> map = loadJson(modelText);
 
         Map<Integer, Double> grades = new HashMap<>();
@@ -24,8 +37,24 @@ public record GradingResponse(Map<Integer, Double> grades, String appreciation) 
                 grades.put(id, Math.max(0, Math.min(totals.get(id), grade)));
             }
         }
+        Map<Integer, Position> positions = new HashMap<>();
+        if(map.get("positions") instanceof Map<?, ?> items){
+            for(Map.Entry<?, ?> entry : items.entrySet()){
+                Integer id = toId(entry.getKey());
+                if(id == null || !totals.containsKey(id) || !(entry.getValue() instanceof Map<?, ?> position)) continue;
+                Double page = toDouble(position.get("page"));
+                Double x = toDouble(position.get("x"));
+                Double y = toDouble(position.get("y"));
+                if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
+                positions.put(id, new Position(page.intValue() - 1, clamp01(x), clamp01(y)));
+            }
+        }
         Object appreciation = map.get("appreciation");
-        return new GradingResponse(grades, appreciation == null ? "" : appreciation.toString().trim());
+        return new GradingResponse(grades, positions, appreciation == null ? "" : appreciation.toString().trim());
+    }
+
+    private static double clamp01(double value){
+        return Math.max(0, Math.min(1, value));
     }
 
     /** Reads the JSON object found in a model answer, which may be wrapped in text or code fences. */
