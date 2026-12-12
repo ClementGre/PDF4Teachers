@@ -51,6 +51,9 @@ public class UserData {
     @UserDataObject(path = "languages")
     public HashMap<String, Object> languages = new HashMap<>();
     
+    @UserDataObject(path = "ai.answerKeyPath")
+    public String aiAnswerKeyPath = "";
+    
     @UserDataObject(path = "mainScreen.multiPagesMode")
     public boolean multiPagesMode;
     @UserDataObject(path = "mainScreen.editPagesMode")

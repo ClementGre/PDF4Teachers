@@ -5,6 +5,8 @@
 
 package fr.clementgre.pdf4teachers.panel.sidebar.grades;
 
+import fr.clementgre.pdf4teachers.Main;
+import fr.clementgre.pdf4teachers.ai.GradingAssistant;
 import fr.clementgre.pdf4teachers.components.HBoxSpacer;
 import fr.clementgre.pdf4teachers.components.IconButton;
 import fr.clementgre.pdf4teachers.components.IconToggleButton;
@@ -42,6 +44,7 @@ public class GradeTab extends SideTab {
     public static HashMap<Integer, TiersFont> fontTiers = new HashMap<>();
     
     public ToggleButton lockGradeScale = new IconToggleButton(SVGPathIcons.LOCK, SVGPathIcons.LOCK_OPEN, TR.tr("gradeTab.lockGradeScale.tooltip"), null, true);
+    private final Button aiGrading = new IconButton(SVGPathIcons.STAR, TR.tr("gradeTab.aiGrading.accessButton.tooltip"), e -> GradingAssistant.start(), true);
     private final Button settings = new IconButton(SVGPathIcons.GEAR, TR.tr("gradeTab.gradeFormatWindow.accessButton.tooltip"), e -> new GradeSettingsWindow(), true);
     private final Button link = new IconButton(SVGPathIcons.LINK, TR.tr("gradeTab.copyGradeScaleDialog.accessButton.tooltip"), e -> new GradeCopyGradeScaleDialog().show(), true);
     private final Button export = new IconButton(SVGPathIcons.EXPORT, TR.tr("gradeTab.gradeExportWindow.accessButton"), e -> {
@@ -75,7 +78,9 @@ public class GradeTab extends SideTab {
         });
         
         optionPane.setPadding(new Insets(5, 0, 5, 0));
-        optionPane.getChildren().addAll(new HBoxSpacer(), lockGradeScale, settings, link, export);
+        aiGrading.visibleProperty().bind(Main.settings.aiEnabled.valueProperty());
+        aiGrading.managedProperty().bind(Main.settings.aiEnabled.valueProperty());
+        optionPane.getChildren().addAll(new HBoxSpacer(), lockGradeScale, aiGrading, settings, link, export);
         
         treeView = new GradeTreeView(this);
         pane.getChildren().addAll(optionPane, treeView);
