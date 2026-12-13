@@ -65,12 +65,27 @@ public class TR {
             try{ // Load the locale from user files
                 Log.d("Loading locale " + locale.toString() + " from user files...");
                 try(FileInputStream fis = new FileInputStream(getLocaleFile(locale))){
-                    return new PropertyResourceBundle(fis);
+                    return withFallback(fis, bundledOrNull(locale));
                 }
             }catch(Exception e){
                 Log.eNotified(e, "Unable to load translation in user files, trying to load from ressource...");
                 return getBundleByLocaleInCode(locale);
             }
+        }
+    }
+
+    /** The user copy, with the keys it lacks read from fallback: the copy is only refreshed when the version changes. */
+    static ResourceBundle withFallback(InputStream userFile, ResourceBundle fallback) throws IOException {
+        return new PropertyResourceBundle(userFile) {{
+            if(fallback != null) setParent(fallback);
+        }};
+    }
+
+    private static ResourceBundle bundledOrNull(Locale locale){
+        try(InputStream in = getCodeLocaleFile(locale)){
+            return in == null ? null : new PropertyResourceBundle(in);
+        }catch(IOException e){
+            return null;
         }
     }
     
