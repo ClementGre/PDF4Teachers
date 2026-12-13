@@ -11,12 +11,12 @@ public class GradingPrompt {
     public record ScaleLine(int id, String path, double total) {}
     
     public static String system(){
-        return Prompts.load("grading-system.txt", Map.of("regles", Prompts.load("grading-rules.txt")));
+        return Prompts.load("grading-system.txt", sharedRules());
     }
     
     /** System message for grading from a transcript of the copy, with no image. */
     public static String textSystem(){
-        return Prompts.load("grading-text-system.txt", Map.of("regles", Prompts.load("grading-rules.txt")));
+        return Prompts.load("grading-text-system.txt", sharedRules());
     }
     
     /** instructions: the teacher's own grading rules; reference: the validated copy (ReferenceCopy). Both may be blank. */
@@ -27,6 +27,11 @@ public class GradingPrompt {
     /** Same as user(), but the copy comes as a transcript (id | line | text) instead of images. */
     public static String textUser(List<ScaleLine> lines, String answerKey, String transcript, String instructions, String reference){
         return Prompts.load("grading-text-user.txt", Map.of("lecture", transcript, "bareme", scale(lines), "corrige", answerKey, "consignes", rules(instructions), "reference", example(reference)));
+    }
+    
+    /** The paragraphs both system prompts share, each placed where its prompt needs it. */
+    private static Map<String, String> sharedRules(){
+        return Map.of("severite", Prompts.load("grading-severity.txt"), "remarques", Prompts.load("grading-remarks.txt"), "appreciation", Prompts.load("grading-appreciation.txt"));
     }
     
     private static String scale(List<ScaleLine> lines){
