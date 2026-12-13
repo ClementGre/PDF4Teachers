@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -103,7 +104,9 @@ public class GradingAssistant {
             if(reader == null){
                 String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions, reference),
                         images.stream().map(PdfMaterial.PageImage::jpeg).toList());
-                return new Graded(GradingResponse.parse(answer, totals, images.size()).withPagePositions(areas), null);
+                GradingResponse response = GradingResponse.parse(answer, totals, images.size()).withPagePositions(areas);
+                // No text read, but the answer positions still frame the Par question crops
+                return new Graded(response, new CopyReading(Map.of(), response.positions()));
             }
             showQuotaWaits(reader, status);
             CopyReading reading = read(reader, lines, images).withPagePositions(areas);
@@ -114,22 +117,25 @@ public class GradingAssistant {
             return new Graded(GradingResponse.parse(answer, totals, 0).withPositions(reading.positions()), reading);
         }, graded -> {
             apply(leaves, graded.response(), eraseFirst);
-            if(graded.reading() != null) saveReading(copy, leaves, graded.reading());
+            saveReading(copy, leaves, graded.reading());
             onApplied.run();
         }, onError, onCancel);
     }
 
-    /** The grades, and in the two-call mode what was read (null in the single call mode). */
+    /** The grades, and what was read: in the single call mode, the answer positions only. */
     private record Graded(GradingResponse response, CopyReading reading){}
 
     /** The grades are already applied: a failure here is only logged. */
     private static void saveReading(File copy, List<GradeTreeItem> leaves, CopyReading reading){
         Map<String, CopyReadings.Entry> byPath = new HashMap<>();
-        reading.texts().forEach((id, text) -> {
+        Set<Integer> ids = new HashSet<>(reading.texts().keySet());
+        ids.addAll(reading.positions().keySet());
+        for(int id : ids){
+            String text = reading.texts().getOrDefault(id, "");
             GradingResponse.Position position = reading.positions().get(id);
             byPath.put(pathOf(leaves.get(id).getCore()), position == null ? new CopyReadings.Entry(text, -1, 0, 0)
                     : new CopyReadings.Entry(text, position.page(), position.y(), Double.isNaN(position.bottom()) ? position.y() + 0.05 : Math.max(position.y(), position.bottom())));
-        });
+        }
         try{
             CopyReadings.save(CopyReadings.fileFor(copy), byPath);
         }catch(IOException e){
