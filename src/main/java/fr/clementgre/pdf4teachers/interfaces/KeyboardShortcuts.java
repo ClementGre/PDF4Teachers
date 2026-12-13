@@ -294,7 +294,8 @@ public class KeyboardShortcuts {
                         return e.isConsumed();
                     }).findFirst();
             
-            if(first.isEmpty()){
+            // The "By question" tab handles its own plain keys (arrows, 0, T, +, -): no page navigation of the hidden copy
+            if(first.isEmpty() && MainWindow.centerTabs.getSelectionModel().getSelectedItem() != MainWindow.questionTab){
                 // centerTabs takes the focus when the PDF view is clicked (TabPane mouse behavior)
                 if(Main.window.getScene().getFocusOwner() instanceof SideBar
                         || Main.window.getScene().getFocusOwner() == MainWindow.centerTabs

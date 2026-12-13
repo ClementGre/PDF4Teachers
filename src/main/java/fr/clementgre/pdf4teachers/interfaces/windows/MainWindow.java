@@ -6,6 +6,7 @@
 package fr.clementgre.pdf4teachers.interfaces.windows;
 
 import fr.clementgre.pdf4teachers.Main;
+import fr.clementgre.pdf4teachers.ai.QuestionView;
 import fr.clementgre.pdf4teachers.datasaving.UserData;
 import fr.clementgre.pdf4teachers.document.render.convert.ConvertWindow;
 import fr.clementgre.pdf4teachers.interfaces.AutoHideNotificationPane;
@@ -43,7 +44,6 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -234,7 +234,11 @@ public class MainWindow extends Stage {
     // without it the tab header is hidden so the screen looks as before.
     private void setupCenterTabs(){
         copyTab = new Tab(TR.tr("mainWindow.tab.copy"), mainScreen);
-        questionTab = new Tab(TR.tr("mainWindow.tab.question"), new Pane());
+        QuestionView questionView = new QuestionView();
+        questionTab = new Tab(TR.tr("mainWindow.tab.question"), questionView);
+        questionTab.setOnSelectionChanged(e -> {
+            if(questionTab.isSelected()) questionView.open();
+        });
         copyTab.setClosable(false);
         questionTab.setClosable(false);
         
