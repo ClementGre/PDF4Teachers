@@ -11,7 +11,7 @@ model, then puts grades, remarks and an appreciation on the copy. One Ctrl+Z und
 - `AlbertClient` : HTTP call to `{url}/chat/completions`; on HTTP 429, waits (Retry-After, else 60 s) and retries up to 3 times.
 - `PdfMaterial` : answer key text, copy pages as JPEG with rulers.
 - `Prompts`, `GradingPrompt` : the prompts, in `src/main/resources/.../ai/prompts/*.txt`.
-- `CopyReading` : first call of the read-then-grade mode; a vision model transcribes the handwriting and gives the answer positions.
+- `CopyReading` : first call of the read-then-grade mode; a vision model transcribes the handwriting and gives the answer positions. It runs when the setting "Modèle de lecture" is filled; the second call, to the grading model, then sends the text only, no image.
 - `GradingResponse` : reads the model answer and computes the multiple choice grade.
 - `GradeScaleProposal` : reads the grade scale from the answer key.
 - `UndoGroup` : makes the proposal one undo step.

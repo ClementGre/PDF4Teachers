@@ -154,6 +154,9 @@ public class Settings {
     @SettingObject
     public StringSetting aiModel = new StringSetting("openweight-medium", true, SVGPathIcons.WRENCH, "aiModel",
             "settings.aiModel.title", "settings.aiModel.tooltip");
+    @SettingObject
+    public StringSetting aiReadModel = new StringSetting("", true, SVGPathIcons.WRENCH, "aiReadModel",
+            "settings.aiReadModel.title", "settings.aiReadModel.tooltip");
     
     // StringSetting type: the loader matches the exact field type
     @SettingObject
@@ -168,7 +171,7 @@ public class Settings {
             "settings.aiAppreciationSize.title", "settings.aiAppreciationSize.tooltip");
     
     @SettingsGroup(title = "settings.group.ai")
-    public Setting<?>[] aiGroup = {aiEnabled, aiUrl, aiModel, aiKey, aiRemarkSize, aiAppreciationSize};
+    public Setting<?>[] aiGroup = {aiEnabled, aiUrl, aiModel, aiReadModel, aiKey, aiRemarkSize, aiAppreciationSize};
     
     
     @SettingObject
