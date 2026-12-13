@@ -1,0 +1,6 @@
+
+Copie de référence, corrigée puis validée par l'enseignant avec le même barème
+(identifiant | ligne | note / total) :
+{reference}
+
+Note la copie envoyée avec la même sévérité que cette copie de référence.
