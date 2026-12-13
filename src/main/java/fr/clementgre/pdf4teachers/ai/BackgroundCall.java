@@ -6,6 +6,8 @@ import fr.clementgre.pdf4teachers.interfaces.windows.language.TR;
 import fr.clementgre.pdf4teachers.utils.dialogs.alerts.ErrorAlert;
 import fr.clementgre.pdf4teachers.utils.dialogs.alerts.LoadingAlert;
 import javafx.application.Platform;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
@@ -28,6 +30,12 @@ class BackgroundCall {
     static <T> void run(String loadingText, Work<T> work, Consumer<T> onDone, Consumer<String> onError, Runnable onCancel){
         File document = MainWindow.mainScreen.document.getFile();
         LoadingAlert loading = new LoadingAlert(true, TR.tr("aiGrading.title"), loadingText);
+        // The dialog takes the focus: a key typed in another window (Enter, Space) must not cancel. Escape and a click still do.
+        for(ButtonType type : loading.getButtonTypes()){
+            Button button = (Button) loading.getDialogPane().lookupButton(type);
+            button.setDefaultButton(false);
+            button.setFocusTraversable(false);
+        }
         // Shared between threads
         AtomicBoolean cancelled = new AtomicBoolean();
         AtomicBoolean finished = new AtomicBoolean(); // closing the alert ourselves must not count as a cancel
