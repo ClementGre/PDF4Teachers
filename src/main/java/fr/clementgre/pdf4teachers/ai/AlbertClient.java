@@ -39,13 +39,25 @@ public class AlbertClient {
     // Albert called directly answers 429 once the per minute quota is used
     private static final int RATE_LIMIT_RETRIES = 3;
 
+    /** Told before each wait after an HTTP 429. retry goes from 1 to retries. Called from the calling thread. */
+    public interface RateLimitListener {
+        void waiting(Duration wait, int retry, int retries);
+    }
+    private RateLimitListener onRateLimit = (wait, retry, retries) -> {};
+
+    public void setOnRateLimit(RateLimitListener listener){
+        onRateLimit = listener;
+    }
+
     public String complete(String system, String user, List<byte[]> jpegPages) throws IOException, InterruptedException {
         HttpRequest request = request(buildBody(model, system, user, jpegPages));
         try(HttpClient client = HttpClient.newHttpClient()){
             for(int retry = 0; ; retry++){
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if(response.statusCode() != 429 || retry == RATE_LIMIT_RETRIES) return extractContent(response.statusCode(), response.body());
-                Thread.sleep(retryDelay(response.headers().firstValue("Retry-After").orElse(null)).toMillis()); // Interrupted on cancel
+                Duration wait = retryDelay(response.headers().firstValue("Retry-After").orElse(null));
+                onRateLimit.waiting(wait, retry + 1, RATE_LIMIT_RETRIES);
+                Thread.sleep(wait.toMillis()); // Interrupted on cancel
             }
         }catch(ConnectException e){
             // The JDK gives no message here

@@ -17,8 +17,8 @@ import java.util.function.Consumer;
 class BackgroundCall {
 
     interface Work<T> {
-        /** Returns null to stop silently (cancelled). */
-        T run(BooleanSupplier cancelled) throws Exception;
+        /** Returns null to stop silently (cancelled). status: a line shown under the wait text, from any thread. */
+        T run(BooleanSupplier cancelled, Consumer<String> status) throws Exception;
     }
 
     /** Closing the dialog cancels. onDone runs on the JavaFX thread if the same document is still open. */
@@ -42,7 +42,7 @@ class BackgroundCall {
 
         Thread worker = new Thread(() -> {
             try{
-                T result = work.run(cancelled::get);
+                T result = work.run(cancelled::get, text -> Platform.runLater(() -> loading.setCurrentTaskText(text)));
                 Platform.runLater(() -> {
                     finished.set(true);
                     loading.close();
