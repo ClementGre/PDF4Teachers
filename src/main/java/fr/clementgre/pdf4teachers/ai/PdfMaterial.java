@@ -107,14 +107,18 @@ public class PdfMaterial {
         }
     }
     
-    /** Full width of the page, from top to bottom (fractions of the height) widened by 3 %, in grayscale, no rulers. */
-    public static BufferedImage renderBand(File pdf, int page, double top, double bottom, int dpi) throws IOException {
+    /** Part of the page: left to right (fractions of the width), top to bottom (of the height) widened by 3 %; grayscale, no rulers. */
+    public static BufferedImage renderBand(File pdf, int page, double left, double right, double top, double bottom, int dpi) throws IOException {
         try(PDDocument doc = Loader.loadPDF(pdf)){
             BufferedImage image = new PDFRenderer(doc).renderImageWithDPI(page, dpi, ImageType.GRAY);
-            int height = image.getHeight();
+            int width = image.getWidth(), height = image.getHeight();
+            int x0 = (int) Math.round(Math.clamp(left, 0, 1) * width);
+            int x1 = (int) Math.round(Math.clamp(right, 0, 1) * width);
             int y0 = (int) Math.round(Math.clamp(top - 0.03, 0, 1) * height);
             int y1 = (int) Math.round(Math.clamp(bottom + 0.03, 0, 1) * height);
-            return image.getSubimage(0, Math.min(y0, height - 1), image.getWidth(), Math.max(1, y1 - y0));
+            x0 = Math.min(x0, width - 1);
+            y0 = Math.min(y0, height - 1);
+            return image.getSubimage(x0, y0, Math.clamp(x1 - x0, 1, width - x0), Math.clamp(y1 - y0, 1, height - y0));
         }
     }
     

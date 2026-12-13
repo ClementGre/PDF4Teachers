@@ -50,10 +50,11 @@ class PdfMaterialTest {
     void bandKeepsTheWidthAndCutsTheHeight(@TempDir Path dir) throws IOException {
         File pdf = dir.resolve("a4.pdf").toFile();
         try(PDDocument doc = new PDDocument()){ doc.addPage(new PDPage(org.apache.pdfbox.pdmodel.common.PDRectangle.A4)); doc.save(pdf); }
-        java.awt.image.BufferedImage band = PdfMaterial.renderBand(pdf, 0, 0.40, 0.60, 72);
+        java.awt.image.BufferedImage band = PdfMaterial.renderBand(pdf, 0, 0, 1, 0.40, 0.60, 72);
         assertEquals(595, band.getWidth(), 2);
         assertEquals((int) (842 * 0.26), band.getHeight(), 3); // 0.37 to 0.63
-        assertEquals((int) (842 * 0.03), PdfMaterial.renderBand(pdf, 0, -0.5, 0, 72).getHeight(), 3);
+        assertEquals((int) (842 * 0.03), PdfMaterial.renderBand(pdf, 0, 0, 1, -0.5, 0, 72).getHeight(), 3);
+        assertEquals(298, PdfMaterial.renderBand(pdf, 0, 0.5, 1, 0, 1, 72).getWidth(), 2); // right half of a spread
     }
     
     @Test

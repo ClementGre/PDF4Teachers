@@ -132,16 +132,15 @@ public class QuestionView extends BorderPane {
         }
         CopyReadings.Entry entry = path == null ? null : readings.get(path);
         reading.setText(entry == null || entry.text().isBlank() ? TR.tr("aiGrading.question.none") : entry.text());
-        if(entry != null && entry.page() != -1){
-            // The model's box is often short: widen it to the grades around when the grade is on that page
-            if(shown != null && shown.isFilled() && shown.getPageNumber() == entry.page()){
-                double[] band = answerBand(shown);
-                render(entry.page(), Math.min(entry.top(), band[0]), Math.max(entry.bottom(), band[1]));
-            }else render(entry.page(), entry.top(), entry.bottom());
-        }else if(shown != null && shown.isFilled()){
-            double[] band = answerBand(shown);
-            render(shown.getPageNumber(), band[0], band[1]);
-        }else render(0, 0, 1);
+        if(shown != null && shown.isFilled() && (entry == null || entry.page() == -1 || entry.page() == shown.getPageNumber())){
+            // The model does not always put the grade at the start of the answer, and answers may sit in columns:
+            // from a little above the grade down to the bottom of the page, on the grade's half of an A3 spread
+            double[] half = halfOf(shown);
+            double top = shown.getRealY() / Element.GRID_HEIGHT - 0.1;
+            if(entry != null && entry.page() != -1) top = Math.min(top, entry.top());
+            render(shown.getPageNumber(), half[0], half[1], top, 1);
+        }else if(entry != null && entry.page() != -1) render(entry.page(), 0, 1, entry.top(), 1);
+        else render(0, 0, 1, 0, 1);
     }
 
     private void showGrade(){
@@ -151,13 +150,13 @@ public class QuestionView extends BorderPane {
     }
 
     /** Renders the crop off the JavaFX thread; dropped if the view moved on meanwhile. */
-    private void render(int page, double top, double bottom){
+    private void render(int page, double left, double right, double top, double bottom){
         int id = renderId;
         File pdf = MainWindow.mainScreen.document.getFile();
         Thread thread = new Thread(() -> {
             Image image = null;
             try{
-                image = SwingFXUtils.toFXImage(PdfMaterial.renderBand(pdf, page, top, bottom, DPI), null);
+                image = SwingFXUtils.toFXImage(PdfMaterial.renderBand(pdf, page, left, right, top, bottom, DPI), null);
             }catch(IOException | RuntimeException e){
                 Log.e(e);
             }
@@ -227,28 +226,14 @@ public class QuestionView extends BorderPane {
         }
     }
 
-    /**
-     * Top and bottom of the answer, as fractions of the page height: from 10 % above the grade, but not above the
-     * previous grade, down to the next grade. The model does not always put the grade at the start of the answer.
-     */
-    private static double[] answerBand(GradeElement grade){
-        // A3 spread: the other half's grades belong to other answers
+    /** Left and right edges (fractions of the width) of the half of an A3 spread the grade is on; the whole width otherwise. */
+    private static double[] halfOf(GradeElement grade){
         var pdf = MainWindow.mainScreen.document.pdfPagesRender.getDocument();
         PDRectangle box = pdf == null ? null : pdf.getPage(grade.getPageNumber()).getCropBox();
-        boolean spread = box != null && box.getWidth() > box.getHeight();
-        boolean right = grade.getRealX() >= Element.GRID_WIDTH / 2;
-        double y = grade.getRealY();
-        double previous = 0, next = Element.GRID_HEIGHT;
-        for(Element element : MainWindow.mainScreen.document.getPage(grade.getPageNumber()).getElements()){
-            if(!(element instanceof GradeElement other) || other == grade || !other.isFilled()) continue;
-            if(spread && (other.getRealX() >= Element.GRID_WIDTH / 2) != right) continue;
-            if(other.getRealY() < y) previous = Math.max(previous, Math.min(y, other.getRealY() + other.getRealHeight()));
-            else if(other.getRealY() > y + grade.getRealHeight()) next = Math.min(next, other.getRealY());
-        }
-        double top = Math.max(y - Element.GRID_HEIGHT * 0.1, previous) / Element.GRID_HEIGHT;
-        return new double[]{top, Math.max(next / Element.GRID_HEIGHT, y / Element.GRID_HEIGHT + 0.1)};
+        if(box == null || box.getWidth() <= box.getHeight()) return new double[]{0, 1};
+        return grade.getRealX() >= Element.GRID_WIDTH / 2 ? new double[]{0.5, 1} : new double[]{0, 0.5};
     }
-
+    
     /** Just below the lowest grade placed on the page, or the top of the page. */
     private int belowLowestGrade(int page){
         double y = 1;
