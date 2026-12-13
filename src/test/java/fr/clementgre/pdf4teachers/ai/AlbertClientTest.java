@@ -10,7 +10,16 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AlbertClientTest {
-    
+
+    @Test
+    void waitsWhatRetryAfterSaysWithinLimits(){
+        assertEquals(java.time.Duration.ofSeconds(30), AlbertClient.retryDelay("30"));
+        assertEquals(java.time.Duration.ofSeconds(60), AlbertClient.retryDelay(null));
+        assertEquals(java.time.Duration.ofSeconds(60), AlbertClient.retryDelay("Wed, 21 Oct 2026 07:28:00 GMT"));
+        assertEquals(java.time.Duration.ofSeconds(300), AlbertClient.retryDelay("9999"));
+        assertEquals(java.time.Duration.ofSeconds(1), AlbertClient.retryDelay("0"));
+    }
+
     @Test
     void bodyHasModelTextAndImages(){
         Map<?, ?> body = new Yaml().load(AlbertClient.buildBody("m", "sys", "usr", List.of(new byte[]{1, 2})));

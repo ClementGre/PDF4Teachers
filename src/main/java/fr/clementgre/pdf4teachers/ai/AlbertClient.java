@@ -36,15 +36,32 @@ public class AlbertClient {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
     }
 
+    // Albert called directly answers 429 once the per minute quota is used
+    private static final int RATE_LIMIT_RETRIES = 3;
+
     public String complete(String system, String user, List<byte[]> jpegPages) throws IOException, InterruptedException {
         HttpRequest request = request(buildBody(model, system, user, jpegPages));
         try(HttpClient client = HttpClient.newHttpClient()){
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return extractContent(response.statusCode(), response.body());
+            for(int retry = 0; ; retry++){
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if(response.statusCode() != 429 || retry == RATE_LIMIT_RETRIES) return extractContent(response.statusCode(), response.body());
+                Thread.sleep(retryDelay(response.headers().firstValue("Retry-After").orElse(null)).toMillis()); // Interrupted on cancel
+            }
         }catch(ConnectException e){
             // The JDK gives no message here
             throw new ServiceException(ServiceException.Kind.UNREACHABLE, "Cannot connect to " + baseUrl, e);
         }
+    }
+
+    /** The Retry-After header in seconds, between 1 s and 5 min; 60 s if absent or given as a date. */
+    static Duration retryDelay(String retryAfter){
+        long seconds = 60;
+        if(retryAfter != null){
+            try{
+                seconds = Long.parseLong(retryAfter.trim());
+            }catch(NumberFormatException ignored){}
+        }
+        return Duration.ofSeconds(Math.max(1, Math.min(300, seconds)));
     }
 
     /** A failed call, sorted by what the teacher has to fix. */
