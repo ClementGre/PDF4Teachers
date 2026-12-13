@@ -410,6 +410,9 @@ public class Edition{
     }
 
     
+    /** What the AI read on a copy (ai.CopyReadings), kept next to its edit file; not ".yml" so the edit scans skip it. */
+    public static final String READINGS_EXTENSION = ".lecture";
+    
     // get YAML file from PDF file
     public static File getEditFile(File pdfFile){
         return getSideFile(pdfFile, ".yml");
@@ -451,7 +454,7 @@ public class Edition{
         
         HashMap<File, File> files = new HashMap<>();
         
-        for(File editFile : Objects.requireNonNull(new File(Main.dataFolder + "editions" + File.separator).listFiles())){
+        for(File editFile : Objects.requireNonNull(new File(Main.dataFolder + "editions" + File.separator).listFiles((dir, name) -> name.endsWith(".yml")))){
             
             File file = getFileFromEdit(editFile);
             
@@ -465,6 +468,7 @@ public class Edition{
     
     public static void clearEdit(File file, boolean confirm){
         if(!confirm || new ConfirmAlert(true, TR.tr("dialog.confirmation.clearEdit.header")).execute()){
+            getSideFile(file, READINGS_EXTENSION).delete(); // a transcript of the student's writing: goes with the edit
             if(MainWindow.mainScreen.getStatus() == MainScreen.Status.OPEN){
                 if(MainWindow.mainScreen.document.getFile().getAbsolutePath().equals(file.getAbsolutePath())){
                     MainWindow.mainScreen.document.edition.clearEdit(false);

@@ -288,7 +288,7 @@ public class MenuBar extends javafx.scene.control.MenuBar {
         });
         file6Delete.setOnAction((ActionEvent e) -> {
             if(MainWindow.mainScreen.hasDocument(true)){
-                MainWindow.mainScreen.document.edition.clearEdit(true);
+                Edition.clearEdit(MainWindow.mainScreen.document.getFile(), true); // also deletes the AI reading
             }
         });
         file7Close.setOnAction((ActionEvent e) -> {
@@ -442,8 +442,11 @@ public class MenuBar extends javafx.scene.control.MenuBar {
             ButtonPosition option = dialog.getShowAndWaitGetButtonPosition(ButtonPosition.CLOSE);
             float size;
             if(option == ButtonPosition.DEFAULT){
-                if(MainWindow.mainScreen.hasDocument(false)) MainWindow.mainScreen.document.edition.clearEdit(false);
-                for(File file : MainWindow.filesTab.files.getItems()) Edition.getEditFile(file).delete();
+                if(MainWindow.mainScreen.hasDocument(false)) Edition.clearEdit(MainWindow.mainScreen.document.getFile(), false);
+                for(File file : MainWindow.filesTab.files.getItems()){
+                    Edition.getEditFile(file).delete();
+                    Edition.getSideFile(file, Edition.READINGS_EXTENSION).delete();
+                }
                 size = yesSize;
             }else if(option == ButtonPosition.OTHER_RIGHT){
                 if(MainWindow.mainScreen.hasDocument(false)) MainWindow.mainScreen.document.edition.clearEdit(false);

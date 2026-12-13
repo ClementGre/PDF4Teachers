@@ -129,7 +129,7 @@ public class SACocheWriter {
         ArrayList<String> aloneDocuments = new ArrayList<>();
         
         
-        for(File edit : Objects.requireNonNull(editDir.listFiles())){
+        for(File edit : Objects.requireNonNull(editDir.listFiles((dir, name) -> name.endsWith(".yml")))){
             Element[] elements = {};
             try{
                 elements = Edition.simpleLoad(edit);

@@ -199,26 +199,25 @@ public class QuestionView extends BorderPane {
 
     /** Same path as typing in the Grades tab: GradeElement registers the undo action. Clamped to [0, total]. */
     private void setGrade(DoubleUnaryOperator change){
-        if(shown == null) return;
+        if(shown == null || !MainWindow.mainScreen.hasDocument(false)) return; // a key between closeFile and the refresh
         // A new grade goes next to the answer read, else below the grades of its page: the mouse is not on the hidden copy
         boolean place = shown.getValue() == -1 && !shown.isAlwaysVisible();
-        int page = shown.getPageNumber(), y = 1;
         if(place){
+            int page = shown.getPageNumber(), y;
             CopyReadings.Entry entry = readings.get(path);
             if(entry != null && entry.page() >= 0 && entry.page() < MainWindow.mainScreen.document.getPagesNumber()){
                 page = entry.page();
-                y = Math.max(1, (int) (entry.top() * Element.GRID_HEIGHT));
+                y = Math.clamp((int) (entry.top() * Element.GRID_HEIGHT), 1, (int) (Element.GRID_HEIGHT * 0.97));
             }else y = belowLowestGrade(page);
+            // The value listener moves the grade to this page and Y, then places the new subtotals next to it (makeSum)
+            MainWindow.mainScreen.document.setCurrentPage(page);
             shown.nextRealYToUse = y; // non-zero: the value listener skips select(), which moves the focus to the Grades tab
         }
         double value = shown.getValue() == -1 ? 0 : shown.getValue();
         shown.setValue(Math.clamp(change.applyAsDouble(value), 0, Math.max(0, shown.getTotal())));
         if(place){
-            // The value listener used the mouse page and X: set them again
             shown.nextRealYToUse = 0;
-            if(shown.getPageNumber() != page) shown.switchPage(page);
-            shown.setRealX((int) (Element.GRID_WIDTH * 0.05));
-            shown.setRealY(y);
+            shown.setRealX((int) (Element.GRID_WIDTH * 0.05)); // the listener used the mouse X
         }
     }
 

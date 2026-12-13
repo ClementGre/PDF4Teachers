@@ -22,9 +22,8 @@ public final class CopyReadings {
 
     private CopyReadings(){}
 
-    // shortcut: renaming or moving the copy leaves its reading orphaned; look into it if teachers complain.
     public static File fileFor(File pdf){
-        return Edition.getSideFile(pdf, ".lecture.yml");
+        return Edition.getSideFile(pdf, Edition.READINGS_EXTENSION);
     }
 
     public static void save(File file, Map<String, Entry> byPath) throws IOException {

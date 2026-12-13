@@ -344,6 +344,18 @@ public class FileTab extends SideTab {
         copyFileDialog(TR.tr("filesTab.fileMenu.copy.dialog.header"), TR.tr("filesTab.fileMenu.copy.dialog.message"), file, false);
     }
     
+    /** The AI reading follows the copy. Most copies have none; a failure is only logged, the copy is done. */
+    private static void moveOrCopyReading(File file, File newFile, boolean move){
+        File reading = Edition.getSideFile(file, Edition.READINGS_EXTENSION), newReading = Edition.getSideFile(newFile, Edition.READINGS_EXTENSION);
+        try{
+            if(!reading.exists()) Files.deleteIfExists(newReading.toPath()); // an erased file keeps no reading of the old copy
+            else if(move) Files.move(reading.toPath(), newReading.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            else Files.copy(reading.toPath(), newReading.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }catch(IOException e){
+            Log.e(e);
+        }
+    }
+    
     private void copyFileDialog(String header, String fieldText, File file, boolean move){
         TextInputAlert alert = new TextInputAlert(header, header, fieldText);
         String extension = FilesUtils.getExtension(file.toPath());
@@ -375,6 +387,7 @@ public class FileTab extends SideTab {
                         Files.copy(file.toPath(), newFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                         if(Edition.getEditFile(file).exists()) Files.copy(Edition.getEditFile(file).toPath(), Edition.getEditFile(newFile).toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
+                    moveOrCopyReading(file, newFile, move);
                     
                     // AddRename file in files list
                     if(move){

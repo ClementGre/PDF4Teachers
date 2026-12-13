@@ -128,7 +128,7 @@ public class GradingAssistant {
         reading.texts().forEach((id, text) -> {
             GradingResponse.Position position = reading.positions().get(id);
             byPath.put(pathOf(leaves.get(id).getCore()), position == null ? new CopyReadings.Entry(text, -1, 0, 0)
-                    : new CopyReadings.Entry(text, position.page(), position.y(), Double.isNaN(position.bottom()) ? position.y() + 0.05 : position.bottom()));
+                    : new CopyReadings.Entry(text, position.page(), position.y(), Double.isNaN(position.bottom()) ? position.y() + 0.05 : Math.max(position.y(), position.bottom())));
         });
         try{
             CopyReadings.save(CopyReadings.fileFor(copy), byPath);
