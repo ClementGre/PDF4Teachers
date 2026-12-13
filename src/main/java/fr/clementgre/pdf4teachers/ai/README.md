@@ -8,7 +8,7 @@ model, then puts grades, remarks and an appreciation on the copy. One Ctrl+Z und
 - `ReferenceCopy` : the reference copy as text for the prompt (grades and remarks, no image).
 - `BackgroundCall` : runs the call in a thread behind a wait dialog.
 - `GradeLayout` : places grades and remarks on the pages.
-- `AlbertClient` : HTTP call to `{url}/chat/completions`.
+- `AlbertClient` : HTTP call to `{url}/chat/completions`; on HTTP 429, waits (Retry-After, else 60 s) and retries up to 3 times.
 - `PdfMaterial` : answer key text, copy pages as JPEG with rulers.
 - `Prompts`, `GradingPrompt` : the prompts, in `src/main/resources/.../ai/prompts/*.txt`.
 - `GradingResponse` : reads the model answer and computes the multiple choice grade.
