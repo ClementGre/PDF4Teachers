@@ -72,6 +72,19 @@
     -fx-padding: 1px 14px 1px 14px;
 }
 
+/* Center tabs with a single tab: no header at all */
+.tab-pane.hidden-tab-header {
+    -fx-tab-min-height: 0;
+    -fx-tab-max-height: 0;
+}
+.tab-pane.hidden-tab-header > .tab-header-area {
+    -fx-padding: 0 !important;
+    -fx-min-height: 0;
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    visibility: hidden;
+}
+
 /* Removing the ... button that appears if width is too small*/
 .tab-header-area .control-buttons-tab {
     -fx-padding: 0 !important;

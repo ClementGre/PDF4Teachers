@@ -38,9 +38,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -63,6 +66,9 @@ public class MainWindow extends Stage {
     public static SplitPane mainPane;
     
     public static MainScreen mainScreen;
+    public static TabPane centerTabs;
+    public static Tab copyTab;
+    public static Tab questionTab;
     public static FooterBar footerBar;
     public static MenuBar menuBar;
     
@@ -153,6 +159,7 @@ public class MainWindow extends Stage {
         rightBar = new SideBar(false);
         
         mainScreen = new MainScreen();
+        setupCenterTabs();
         footerBar = new FooterBar();
         
         filesTab = new FileTab();
@@ -178,7 +185,7 @@ public class MainWindow extends Stage {
         show();
         requestFocus();
         
-        mainPane.getItems().addAll(leftBar, mainScreen, rightBar);
+        mainPane.getItems().addAll(leftBar, centerTabs, rightBar);
         
         root.setCenter(mainPane);
         root.setTop(menuBar);
@@ -221,6 +228,32 @@ public class MainWindow extends Stage {
             showNotification(AlertIconType.INFORMATION, TR.tr("pre-release.startInfo"), 30);
         }
         
+    }
+    
+    // The copy view lives in a tab. The second tab only exists when AI grading is on;
+    // without it the tab header is hidden so the screen looks as before.
+    private void setupCenterTabs(){
+        copyTab = new Tab(TR.tr("mainWindow.tab.copy"), mainScreen);
+        questionTab = new Tab(TR.tr("mainWindow.tab.question"), new Pane());
+        copyTab.setClosable(false);
+        questionTab.setClosable(false);
+        
+        centerTabs = new TabPane(copyTab);
+        centerTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        
+        updateCenterTabs(Main.settings.aiEnabled.getValue());
+        Main.settings.aiEnabled.valueProperty().addListener((observable, oldValue, newValue) -> updateCenterTabs(newValue));
+    }
+    private static void updateCenterTabs(boolean aiEnabled){
+        if(aiEnabled){
+            if(!centerTabs.getTabs().contains(questionTab)) centerTabs.getTabs().add(questionTab);
+        }else{
+            centerTabs.getSelectionModel().select(copyTab);
+            centerTabs.getTabs().remove(questionTab);
+        }
+        ObservableList<String> styleClasses = centerTabs.getStyleClass();
+        styleClasses.remove("hidden-tab-header");
+        if(!aiEnabled) styleClasses.add("hidden-tab-header");
     }
     
     public void updateStyle(){
