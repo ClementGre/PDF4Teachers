@@ -295,7 +295,9 @@ public class KeyboardShortcuts {
                     }).findFirst();
             
             if(first.isEmpty()){
+                // centerTabs takes the focus when the PDF view is clicked (TabPane mouse behavior)
                 if(Main.window.getScene().getFocusOwner() instanceof SideBar
+                        || Main.window.getScene().getFocusOwner() == MainWindow.centerTabs
                         || Main.window.getScene().getFocusOwner() instanceof Slider
                         || Main.window.getScene().getFocusOwner() instanceof Button
                         || (!(Main.window.getScene().getFocusOwner() instanceof Control)
