@@ -100,9 +100,9 @@ test {
 def os = org.gradle.internal.os.OperatingSystem.current()
 def aarch64 = System.getProperty("os.arch") == "aarch64"
 
-version = "1.4.4-edu.1"
+version = "1.4.4-edu.2"
 // jpackage wants numbers only, and higher than the official 1.4.4 for an MSI to install over it
-def installerVersion = "1.4.5"
+def installerVersion = "1.4.6"
 description = "PDF students assessments editor"
 //frenchDescription="Éditeur de copies PDF"
 
