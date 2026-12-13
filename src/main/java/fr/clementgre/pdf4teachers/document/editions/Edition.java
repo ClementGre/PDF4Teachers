@@ -412,10 +412,15 @@ public class Edition{
     
     // get YAML file from PDF file
     public static File getEditFile(File pdfFile){
+        return getSideFile(pdfFile, ".yml");
+    }
+    
+    // get a file kept next to the edit file of a PDF file
+    public static File getSideFile(File pdfFile, String extension){
         String namePath = pdfFile.getParentFile().getAbsolutePath().replace(File.separator, "!E!").replace(":", "!P!");
-        String nameName = pdfFile.getName() + ".yml";
-        File editFile = new File(Main.dataFolder + "editions" + File.separator + namePath + "!E!" + nameName);
-        return FilesUtils.toSafePath(editFile);
+        String nameName = pdfFile.getName() + extension;
+        File sideFile = new File(Main.dataFolder + "editions" + File.separator + namePath + "!E!" + nameName);
+        return FilesUtils.toSafePath(sideFile);
     }
     
     // get PDF file from YAML file

@@ -11,6 +11,7 @@ import fr.clementgre.pdf4teachers.document.editions.undoEngine.UType;
 import fr.clementgre.pdf4teachers.document.render.display.PageRenderer;
 import fr.clementgre.pdf4teachers.interfaces.windows.MainWindow;
 import fr.clementgre.pdf4teachers.interfaces.windows.language.TR;
+import fr.clementgre.pdf4teachers.interfaces.windows.log.Log;
 import fr.clementgre.pdf4teachers.panel.sidebar.grades.GradeTreeItem;
 import fr.clementgre.pdf4teachers.panel.sidebar.grades.GradeTreeView;
 import fr.clementgre.pdf4teachers.utils.dialogs.AlertIconType;
@@ -102,7 +103,7 @@ public class GradingAssistant {
             if(reader == null){
                 String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions, reference),
                         images.stream().map(PdfMaterial.PageImage::jpeg).toList());
-                return GradingResponse.parse(answer, totals, images.size()).withPagePositions(areas);
+                return new Graded(GradingResponse.parse(answer, totals, images.size()).withPagePositions(areas), null);
             }
             showQuotaWaits(reader, status);
             CopyReading reading = read(reader, lines, images).withPagePositions(areas);
@@ -110,11 +111,30 @@ public class GradingAssistant {
             status.accept(TR.tr("aiGrading.status.grading"));
             String answer = client.complete(GradingPrompt.textSystem(),
                     GradingPrompt.textUser(lines, key, reading.transcript(lines), instructions, reference), List.of());
-            return GradingResponse.parse(answer, totals, 0).withPositions(reading.positions());
-        }, response -> {
-            apply(leaves, response, eraseFirst);
+            return new Graded(GradingResponse.parse(answer, totals, 0).withPositions(reading.positions()), reading);
+        }, graded -> {
+            apply(leaves, graded.response(), eraseFirst);
+            if(graded.reading() != null) saveReading(copy, leaves, graded.reading());
             onApplied.run();
         }, onError, onCancel);
+    }
+
+    /** The grades, and in the two-call mode what was read (null in the single call mode). */
+    private record Graded(GradingResponse response, CopyReading reading){}
+
+    /** The grades are already applied: a failure here is only logged. */
+    private static void saveReading(File copy, List<GradeTreeItem> leaves, CopyReading reading){
+        Map<String, CopyReadings.Entry> byPath = new HashMap<>();
+        reading.texts().forEach((id, text) -> {
+            GradingResponse.Position position = reading.positions().get(id);
+            byPath.put(pathOf(leaves.get(id).getCore()), position == null ? new CopyReadings.Entry(text, -1, 0, 0)
+                    : new CopyReadings.Entry(text, position.page(), position.y(), Double.isNaN(position.bottom()) ? position.y() + 0.05 : position.bottom()));
+        });
+        try{
+            CopyReadings.save(CopyReadings.fileFor(copy), byPath);
+        }catch(IOException e){
+            Log.e(e);
+        }
     }
 
     /** First call of the two-call mode: the vision model reads the handwriting on the images. */
