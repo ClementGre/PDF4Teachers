@@ -30,7 +30,14 @@ public class GradeCopyGradeScaleDialog {
     
     boolean ignoreAlreadyExist;
     boolean ignoreErase;
-    
+
+    public GradeCopyGradeScaleDialog(){}
+
+    /** ignoreAlreadyExist: copies onto a file that already has a grade scale without asking. */
+    public GradeCopyGradeScaleDialog(boolean ignoreAlreadyExist){
+        this.ignoreAlreadyExist = ignoreAlreadyExist;
+    }
+
     public void show(){
         
         CustomAlert dialog = new CustomAlert(Alert.AlertType.CONFIRMATION, TR.tr("gradeTab.copyGradeScaleDialog.confirmation.title"), TR.tr("gradeTab.copyGradeScaleDialog.confirmation.header"));

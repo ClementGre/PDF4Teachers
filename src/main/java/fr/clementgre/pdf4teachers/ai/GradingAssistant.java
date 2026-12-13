@@ -17,6 +17,7 @@ import fr.clementgre.pdf4teachers.utils.dialogs.AlertIconType;
 import fr.clementgre.pdf4teachers.utils.dialogs.FilesChooserManager;
 import fr.clementgre.pdf4teachers.utils.dialogs.alerts.ButtonPosition;
 import fr.clementgre.pdf4teachers.utils.dialogs.alerts.CustomAlert;
+import fr.clementgre.pdf4teachers.utils.dialogs.alerts.ErrorAlert;
 import fr.clementgre.pdf4teachers.utils.fonts.FontUtils;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** Grades button of the Grades tab: asks the model, then applies its proposal. */
 public class GradingAssistant {
@@ -38,9 +40,7 @@ public class GradingAssistant {
     public static void start(){
         if(!MainWindow.mainScreen.hasDocument(true)) return;
 
-        List<GradeTreeItem> leaves = GradeTreeView.getGradesArray(GradeTreeView.getTotal()).stream()
-                .filter(item -> !item.hasSubGrade())
-                .toList();
+        List<GradeTreeItem> leaves = leaves();
         if(leaves.isEmpty() || (leaves.size() == 1 && leaves.getFirst().isRoot() && leaves.getFirst().getCore().getTotal() <= 0)){
             offerScaleFromAnswerKey();
             return;
@@ -54,27 +54,49 @@ public class GradingAssistant {
         }
         if(!askWithAnswerKey(TR.tr("aiGrading.confirm.header"), replaced, TR.tr("aiGrading.confirm.sentTo", Main.settings.aiUrl.getValue()), true, erase)) return;
         boolean eraseFirst = erase != null && erase.isSelected();
+        gradeOpenCopy(TR.tr("aiGrading.loading"), "", eraseFirst, () -> {},
+                message -> new ErrorAlert(TR.tr("aiGrading.error.header"), message, false).showAndWait(), () -> {});
+    }
 
+    /** Grade scale lines without sub grades, of the open copy. */
+    static List<GradeTreeItem> leaves(){
+        return GradeTreeView.getGradesArray(GradeTreeView.getTotal()).stream()
+                .filter(item -> !item.hasSubGrade())
+                .toList();
+    }
+
+    /** The ids are the indexes in leaves. */
+    static List<ScaleLine> scaleLines(List<GradeTreeItem> leaves){
         List<ScaleLine> lines = new ArrayList<>();
-        Map<Integer, Double> totals = new HashMap<>();
         for(int i = 0; i < leaves.size(); i++){
             GradeElement core = leaves.get(i).getCore();
             lines.add(new ScaleLine(i, pathOf(core), core.getTotal()));
-            totals.put(i, core.getTotal());
         }
+        return lines;
+    }
+
+    /** Asks the model for the open copy and applies its answer, without any dialog. reference: a ReferenceCopy text, may be blank. */
+    static void gradeOpenCopy(String loadingText, String reference, boolean eraseFirst, Runnable onApplied, Consumer<String> onError, Runnable onCancel){
+        List<GradeTreeItem> leaves = leaves();
+        List<ScaleLine> lines = scaleLines(leaves);
+        Map<Integer, Double> totals = new HashMap<>();
+        for(ScaleLine line : lines) totals.put(line.id(), line.total());
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         File copy = MainWindow.mainScreen.document.getFile();
         AlbertClient client = newClient();
-        BackgroundCall.run(TR.tr("aiGrading.loading"), cancelled -> {
+        BackgroundCall.run(loadingText, cancelled -> {
             String key = PdfMaterial.answerKeyText(answerKey);
             List<PdfMaterial.PageImage> images = PdfMaterial.renderImages(copy);
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
             File rules = instructionsFile();
             String instructions = rules == null ? "" : Files.readString(rules.toPath());
-            String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions),
+            String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions, reference),
                     images.stream().map(PdfMaterial.PageImage::jpeg).toList());
             return GradingResponse.parse(answer, totals, images.size()).withPagePositions(images.stream().map(PdfMaterial.PageImage::area).toList());
-        }, response -> apply(leaves, response, eraseFirst));
+        }, response -> {
+            apply(leaves, response, eraseFirst);
+            onApplied.run();
+        }, onError, onCancel);
     }
 
     /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */
@@ -134,7 +156,7 @@ public class GradingAssistant {
 
     /** Confirmation dialog with the answer key and the address. False if cancelled. */
     /** erase: an option shown under the text, or null. */
-    private static boolean askWithAnswerKey(String header, String warning, String sentTo, boolean withInstructions, CheckBox erase){
+    static boolean askWithAnswerKey(String header, String warning, String sentTo, boolean withInstructions, CheckBox erase){
         while(true){
             File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
             boolean hasKey = !MainWindow.userData.aiAnswerKeyPath.isBlank() && answerKey.isFile();

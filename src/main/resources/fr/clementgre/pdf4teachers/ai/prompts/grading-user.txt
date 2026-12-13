@@ -6,3 +6,4 @@ Barème (identifiant | ligne | total) :
 Corrigé :
 {corrige}
 {consignes}
+{reference}

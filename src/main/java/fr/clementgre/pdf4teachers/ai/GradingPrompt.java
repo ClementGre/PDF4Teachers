@@ -14,10 +14,11 @@ public class GradingPrompt {
         return Prompts.load("grading-system.txt");
     }
     
-    /** instructions: the teacher's own grading rules, may be blank. */
-    public static String user(List<ScaleLine> lines, String answerKey, int imageCount, String instructions){
+    /** instructions: the teacher's own grading rules; reference: the validated copy (ReferenceCopy). Both may be blank. */
+    public static String user(List<ScaleLine> lines, String answerKey, int imageCount, String instructions, String reference){
         String scale = lines.stream().map(line -> line.id() + " | " + line.path() + " | " + line.total()).collect(Collectors.joining("\n"));
         String rules = instructions.isBlank() ? "" : Prompts.load("grading-instructions.txt", Map.of("consignes", instructions.strip()));
-        return Prompts.load("grading-user.txt", Map.of("images", String.valueOf(imageCount), "bareme", scale, "corrige", answerKey, "consignes", rules));
+        String example = reference.isBlank() ? "" : Prompts.load("grading-reference.txt", Map.of("reference", reference.strip()));
+        return Prompts.load("grading-user.txt", Map.of("images", String.valueOf(imageCount), "bareme", scale, "corrige", answerKey, "consignes", rules, "reference", example));
     }
 }

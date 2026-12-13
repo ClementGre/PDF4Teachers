@@ -4,6 +4,8 @@ AI grading help, off by default. It sends the open copy, the grade scale and an 
 model, then puts grades, remarks and an appreciation on the copy. One Ctrl+Z undoes it.
 
 - `GradingAssistant` : Grades tab button, dialogs, applies the result.
+- `BatchGrading` : second button; the open copy, checked by the teacher, is the reference to grade the copies without grades, one after the other.
+- `ReferenceCopy` : the reference copy as text for the prompt (grades and remarks, no image).
 - `BackgroundCall` : runs the call in a thread behind a wait dialog.
 - `GradeLayout` : places grades and remarks on the pages.
 - `AlbertClient` : HTTP call to `{url}/chat/completions`.

@@ -21,6 +21,11 @@ class BackgroundCall {
 
     /** Closing the dialog cancels. onDone runs on the JavaFX thread if the same document is still open. */
     static <T> void run(String loadingText, Work<T> work, Consumer<T> onDone){
+        run(loadingText, work, onDone, message -> new ErrorAlert(TR.tr("aiGrading.error.header"), message, false).showAndWait(), () -> {});
+    }
+
+    /** onError gets the message to show; onCancel runs when cancelled or when the document changed meanwhile. */
+    static <T> void run(String loadingText, Work<T> work, Consumer<T> onDone, Consumer<String> onError, Runnable onCancel){
         File document = MainWindow.mainScreen.document.getFile();
         LoadingAlert loading = new LoadingAlert(true, TR.tr("aiGrading.title"), loadingText);
         // Shared between threads
@@ -33,16 +38,20 @@ class BackgroundCall {
                 Platform.runLater(() -> {
                     finished.set(true);
                     loading.close();
-                    if(result == null || cancelled.get() || !document.equals(MainWindow.mainScreen.document == null ? null : MainWindow.mainScreen.document.getFile())) return;
+                    if(cancelled.get()) return; // The hidden handler already called onCancel
+                    if(result == null || !document.equals(MainWindow.mainScreen.document == null ? null : MainWindow.mainScreen.document.getFile())){
+                        onCancel.run();
+                        return;
+                    }
                     onDone.accept(result);
                 });
             }catch(Throwable e){ // Errors too (out of memory on a big copy): the modal dialog must always close
-                if(cancelled.get()) return; // Cancelled: the interruption is expected
+                if(cancelled.get()) return; // Cancelled: the interruption is expected; the hidden handler calls onCancel
                 String message = e instanceof Exception exception ? errorMessage(exception) : e.toString();
                 Platform.runLater(() -> {
                     finished.set(true);
                     loading.close();
-                    new ErrorAlert(TR.tr("aiGrading.error.header"), message, false).showAndWait();
+                    onError.accept(message);
                 });
             }
         }, "AI grading");
@@ -52,6 +61,7 @@ class BackgroundCall {
             if(finished.get()) return;
             cancelled.set(true);
             worker.interrupt();
+            onCancel.run();
         });
         loading.show();
         worker.start();
