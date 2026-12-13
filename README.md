@@ -86,6 +86,19 @@ changes made with PDF tools). You can export the edited document as a new PDF fi
   documents in different csv files.
 - Ability to quickly insert grades, with automatic prompts for the value of the next grade, shortcuts, and mouse grade definition.
 
+## Assisted grading
+
+Off by default, enabled in the settings. An OpenAI-compatible model proposes the grades, remarks and appreciation of
+the open copy. Once the teacher has checked one copy, the model grades the copies of the same folder that have no
+grades, using it as the reference. The copy pages, which show the student's name, are sent to the address set in the
+settings.
+
+We recommend [llm-proxy](https://codeberg.org/jbousquie/llm-proxy) in front of Albert, the French state AI service:
+
+- the Albert key stays on the server, not on each teacher's computer;
+- when the quota is used up, llm-proxy holds the requests. Albert called directly refuses them (HTTP 429): the app
+  then waits and retries up to 3 times, which slows down a batch of copies.
+
 ## Competency-based grading
 
 - Support for competency-based grading with custom levels of competencies (images, colors, text, etc.).
