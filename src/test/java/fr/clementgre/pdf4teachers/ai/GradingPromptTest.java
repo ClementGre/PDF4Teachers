@@ -58,4 +58,15 @@ class GradingPromptTest {
         assertFalse(GradingPrompt.system().contains("bienveillantes"));
         assertFalse(GradingPrompt.system().matches("(?s).*[«»].*"), "straight quotes only");
     }
+    
+    @Test
+    void textPromptsSendTheTranscriptAndNoImage(){
+        String u = GradingPrompt.textUser(List.of(new ScaleLine(0, "Ex 1 > a", 1)), "CORRIGÉ", "0 | Ex 1 > a | x = 3", "", "");
+        assertTrue(u.contains("0 | Ex 1 > a | x = 3"));
+        assertFalse(u.contains("images"));
+        assertTrue(GradingPrompt.textSystem().contains("\"qcm\""));
+        assertTrue(GradingPrompt.textSystem().contains("À revoir"));
+        assertFalse(GradingPrompt.textSystem().contains("\"positions\""));
+        assertFalse(GradingPrompt.textSystem().matches("(?s).*[«»].*"), "straight quotes only");
+    }
 }
