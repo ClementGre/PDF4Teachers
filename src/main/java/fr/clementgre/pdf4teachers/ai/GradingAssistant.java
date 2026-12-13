@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
 
 /** Grades button of the Grades tab: asks the model, then applies its proposal. */
@@ -84,7 +86,8 @@ public class GradingAssistant {
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         File copy = MainWindow.mainScreen.document.getFile();
         AlbertClient client = newClient();
-        BackgroundCall.run(loadingText, cancelled -> {
+        BackgroundCall.run(loadingText, (cancelled, status) -> {
+            showQuotaWaits(client, status);
             String key = PdfMaterial.answerKeyText(answerKey);
             List<PdfMaterial.PageImage> images = PdfMaterial.renderImages(copy);
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
@@ -104,8 +107,10 @@ public class GradingAssistant {
         if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()), false, null)) return;
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         AlbertClient client = newClient();
-        BackgroundCall.run(TR.tr("aiGrading.scale.loading"), cancelled ->
-                GradeScaleProposal.parse(client.complete(GradeScaleProposal.system(), PdfMaterial.answerKeyText(answerKey), List.of())),
+        BackgroundCall.run(TR.tr("aiGrading.scale.loading"), (cancelled, status) -> {
+                    showQuotaWaits(client, status);
+                    return GradeScaleProposal.parse(client.complete(GradeScaleProposal.system(), PdfMaterial.answerKeyText(answerKey), List.of()));
+                },
                 lines -> {
             StringBuilder details = new StringBuilder(GradeScaleProposal.preview(lines));
             for(GradeScaleProposal.Mismatch mismatch : GradeScaleProposal.sumMismatches(lines)){
@@ -137,6 +142,12 @@ public class GradingAssistant {
         java.util.Collections.reverse(items);
         for(GradeTreeItem item : items) if(item.hasSubGrade()) item.makeSum(false);
         Edition.setUnsave("AIGradeScaleCreated");
+    }
+
+    /** Albert called directly refuses with HTTP 429 once its quota is used: the teacher sees why the wait is long. */
+    private static void showQuotaWaits(AlbertClient client, Consumer<String> status){
+        client.setOnRateLimit((wait, retry, retries) -> status.accept(TR.tr("aiGrading.quotaWait",
+                LocalTime.now().plus(wait).format(DateTimeFormatter.ofPattern("HH:mm:ss")), String.valueOf(retry), String.valueOf(retries))));
     }
 
     private static AlbertClient newClient(){

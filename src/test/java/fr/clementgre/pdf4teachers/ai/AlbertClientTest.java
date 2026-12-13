@@ -12,6 +12,30 @@ import static org.junit.jupiter.api.Assertions.*;
 class AlbertClientTest {
 
     @Test
+    void tellsTheWaitThenRetriesAfterA429() throws Exception {
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        int[] calls = {0};
+        server.createContext("/v1/chat/completions", exchange -> {
+            boolean refuse = calls[0]++ == 0;
+            byte[] body = (refuse ? "{}" : "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}").getBytes();
+            if(refuse) exchange.getResponseHeaders().add("Retry-After", "1");
+            exchange.sendResponseHeaders(refuse ? 429 : 200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try{
+            AlbertClient client = new AlbertClient("http://127.0.0.1:" + server.getAddress().getPort() + "/v1", "m", "");
+            List<String> waits = new java.util.ArrayList<>();
+            client.setOnRateLimit((wait, retry, retries) -> waits.add(wait.toSeconds() + " " + retry + "/" + retries));
+            assertEquals("ok", client.complete("s", "u", List.of()));
+            assertEquals(List.of("1 1/3"), waits);
+        }finally{
+            server.stop(0);
+        }
+    }
+
+    @Test
     void waitsWhatRetryAfterSaysWithinLimits(){
         assertEquals(java.time.Duration.ofSeconds(30), AlbertClient.retryDelay("30"));
         assertEquals(java.time.Duration.ofSeconds(60), AlbertClient.retryDelay(null));
