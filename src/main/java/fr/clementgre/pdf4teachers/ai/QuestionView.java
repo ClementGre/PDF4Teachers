@@ -133,12 +133,14 @@ public class QuestionView extends BorderPane {
         CopyReadings.Entry entry = path == null ? null : readings.get(path);
         reading.setText(entry == null || entry.text().isBlank() ? TR.tr("aiGrading.question.none") : entry.text());
         if(entry != null && entry.page() != -1){
-            // The model's bottom is often short: go on to the next grade when the grade is on that page
-            boolean samePage = shown != null && shown.isFilled() && shown.getPageNumber() == entry.page();
-            render(entry.page(), entry.top(), samePage ? Math.max(entry.bottom(), nextGradeBelow(shown)) : entry.bottom());
+            // The model's box is often short: widen it to the grades around when the grade is on that page
+            if(shown != null && shown.isFilled() && shown.getPageNumber() == entry.page()){
+                double[] band = answerBand(shown);
+                render(entry.page(), Math.min(entry.top(), band[0]), Math.max(entry.bottom(), band[1]));
+            }else render(entry.page(), entry.top(), entry.bottom());
         }else if(shown != null && shown.isFilled()){
-            // The grade sits at the start of its answer: the answer runs to the next grade below
-            render(shown.getPageNumber(), shown.getRealY() / Element.GRID_HEIGHT - 0.03, nextGradeBelow(shown));
+            double[] band = answerBand(shown);
+            render(shown.getPageNumber(), band[0], band[1]);
         }else render(0, 0, 1);
     }
 
@@ -225,20 +227,26 @@ public class QuestionView extends BorderPane {
         }
     }
 
-    /** Top of the next grade below this one on its page, as a fraction of the page height; 1 if none. */
-    private static double nextGradeBelow(GradeElement grade){
+    /**
+     * Top and bottom of the answer, as fractions of the page height: from 10 % above the grade, but not above the
+     * previous grade, down to the next grade. The model does not always put the grade at the start of the answer.
+     */
+    private static double[] answerBand(GradeElement grade){
         // A3 spread: the other half's grades belong to other answers
         var pdf = MainWindow.mainScreen.document.pdfPagesRender.getDocument();
         PDRectangle box = pdf == null ? null : pdf.getPage(grade.getPageNumber()).getCropBox();
         boolean spread = box != null && box.getWidth() > box.getHeight();
         boolean right = grade.getRealX() >= Element.GRID_WIDTH / 2;
-        double next = Element.GRID_HEIGHT;
+        double y = grade.getRealY();
+        double previous = 0, next = Element.GRID_HEIGHT;
         for(Element element : MainWindow.mainScreen.document.getPage(grade.getPageNumber()).getElements()){
             if(!(element instanceof GradeElement other) || other == grade || !other.isFilled()) continue;
             if(spread && (other.getRealX() >= Element.GRID_WIDTH / 2) != right) continue;
-            if(other.getRealY() > grade.getRealY() + grade.getRealHeight()) next = Math.min(next, other.getRealY());
+            if(other.getRealY() < y) previous = Math.max(previous, Math.min(y, other.getRealY() + other.getRealHeight()));
+            else if(other.getRealY() > y + grade.getRealHeight()) next = Math.min(next, other.getRealY());
         }
-        return Math.max(next / Element.GRID_HEIGHT, grade.getRealY() / Element.GRID_HEIGHT + 0.1);
+        double top = Math.max(y - Element.GRID_HEIGHT * 0.1, previous) / Element.GRID_HEIGHT;
+        return new double[]{top, Math.max(next / Element.GRID_HEIGHT, y / Element.GRID_HEIGHT + 0.1)};
     }
 
     /** Just below the lowest grade placed on the page, or the top of the page. */
