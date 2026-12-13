@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** The model answer: per grade scale line id, the grade (within [0, total]), the answer position and a remark. */
@@ -41,13 +42,21 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
     
     /** Positions given on the images converted to positions on the pages the images show. */
     public GradingResponse withPagePositions(List<PdfMaterial.ImageArea> areas){
+        return withPositions(toPagePositions(positions, areas));
+    }
+    
+    public GradingResponse withPositions(Map<Integer, Position> newPositions){
+        return new GradingResponse(grades, newPositions, remarks, appreciation, qcms);
+    }
+    
+    static Map<Integer, Position> toPagePositions(Map<Integer, Position> onImages, List<PdfMaterial.ImageArea> areas){
         Map<Integer, Position> onPages = new HashMap<>();
-        positions.forEach((id, p) -> {
+        onImages.forEach((id, p) -> {
             PdfMaterial.ImageArea area = areas.get(p.page());
             double width = area.right() - area.left();
             onPages.put(id, new Position(area.page(), area.left() + p.x() * width, p.y(), area.left() + p.end() * width, p.bottom()));
         });
-        return new GradingResponse(grades, onPages, remarks, appreciation, qcms);
+        return onPages;
     }
     
     /** Page (from 0), start x and y, end x and bottom y (NaN if unknown), as fractions of the page size. */
@@ -83,22 +92,6 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
                 grades.put(id, Math.max(0, Math.min(totals.get(id), grade)));
             }
         }
-        Map<Integer, Position> positions = new HashMap<>();
-        if(map.get("positions") instanceof Map<?, ?> items){
-            for(Map.Entry<?, ?> entry : items.entrySet()){
-                Integer id = toId(entry.getKey());
-                if(id == null || !totals.containsKey(id) || !(entry.getValue() instanceof Map<?, ?> position)) continue;
-                Double page = toDouble(position.get("page"));
-                Double x = toDouble(position.get("x"));
-                Double y = toDouble(position.get("y"));
-                if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
-                Double end = toDouble(position.get("fin"));
-                Double bottom = toDouble(position.get("bas"));
-                // Read on the 0-100 rulers
-                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100),
-                        bottom == null ? Double.NaN : clamp01(bottom / 100)));
-            }
-        }
         Map<Integer, String> remarks = new HashMap<>();
         if(map.get("remarques") instanceof Map<?, ?> items){
             for(Map.Entry<?, ?> entry : items.entrySet()){
@@ -120,9 +113,30 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
             }
         }
         Object appreciation = map.get("appreciation");
-        return new GradingResponse(grades, positions, remarks, appreciation == null ? "" : appreciation.toString().trim(), qcms);
+        return new GradingResponse(grades, parsePositions(map, totals.keySet(), pageCount), remarks, appreciation == null ? "" : appreciation.toString().trim(), qcms);
     }
 
+    /** The "positions" of the model answer, in image numbers from 1 turned into page indexes; unknown ids and unusable positions are dropped. */
+    static Map<Integer, Position> parsePositions(Map<?, ?> json, Set<Integer> ids, int pageCount){
+        Map<Integer, Position> positions = new HashMap<>();
+        if(json.get("positions") instanceof Map<?, ?> items){
+            for(Map.Entry<?, ?> entry : items.entrySet()){
+                Integer id = toId(entry.getKey());
+                if(id == null || !ids.contains(id) || !(entry.getValue() instanceof Map<?, ?> position)) continue;
+                Double page = toDouble(position.get("page"));
+                Double x = toDouble(position.get("x"));
+                Double y = toDouble(position.get("y"));
+                if(page == null || x == null || y == null || page != Math.rint(page) || page < 1 || page > pageCount) continue;
+                Double end = toDouble(position.get("fin"));
+                Double bottom = toDouble(position.get("bas"));
+                // Read on the 0-100 rulers
+                positions.put(id, new Position(page.intValue() - 1, clamp01(x / 100), clamp01(y / 100), end == null ? Double.NaN : clamp01(end / 100),
+                        bottom == null ? Double.NaN : clamp01(bottom / 100)));
+            }
+        }
+        return positions;
+    }
+    
     /** The model reads the letters, the code counts. Null without the full rule: the model's grade stays. */
     private static Qcm qcm(Map<?, ?> data){
         Double right = toDouble(data.get("bonne"));
@@ -166,7 +180,7 @@ public record GradingResponse(Map<Integer, Double> grades, Map<Integer, Position
         return map;
     }
 
-    private static Integer toId(Object key){
+    static Integer toId(Object key){
         try{
             return Integer.parseInt(String.valueOf(key).trim());
         }catch(NumberFormatException e){

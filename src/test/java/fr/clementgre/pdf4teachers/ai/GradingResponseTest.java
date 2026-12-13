@@ -164,6 +164,16 @@ class GradingResponseTest {
     }
     
     @Test
+    void withPositionsReplacesPositionsAndKeepsGrades(){
+        GradingResponse r = GradingResponse.parse("{\"notes\": {\"0\": 1.5}, \"appreciation\": \"Bien.\"}", totals, 2);
+        GradingResponse.Position p = new GradingResponse.Position(1, 0.2, 0.3, Double.NaN, Double.NaN);
+        GradingResponse moved = r.withPositions(Map.of(0, p));
+        assertEquals(Map.of(0, p), moved.positions());
+        assertEquals(r.grades(), moved.grades());
+        assertEquals("Bien.", moved.appreciation());
+    }
+    
+    @Test
     void rejectsTextWithoutJson(){
         assertThrows(IllegalArgumentException.class, () -> GradingResponse.parse("Je ne peux pas.", totals, 2));
     }
