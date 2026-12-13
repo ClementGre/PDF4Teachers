@@ -244,6 +244,10 @@ public class MainWindow extends Stage {
         
         centerTabs = new TabPane(copyTab);
         centerTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        // A click on the tab header focuses the TabPane, whose arrows would switch tabs
+        centerTabs.focusedProperty().addListener((observable, oldValue, newValue) -> {
+            if(newValue && questionTab.isSelected()) Platform.runLater(questionView::requestFocus);
+        });
         
         updateCenterTabs(Main.settings.aiEnabled.getValue());
         Main.settings.aiEnabled.valueProperty().addListener((observable, oldValue, newValue) -> updateCenterTabs(newValue));

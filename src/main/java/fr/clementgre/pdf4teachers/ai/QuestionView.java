@@ -2,7 +2,6 @@ package fr.clementgre.pdf4teachers.ai;
 
 import fr.clementgre.pdf4teachers.document.editions.elements.Element;
 import fr.clementgre.pdf4teachers.document.editions.elements.GradeElement;
-import fr.clementgre.pdf4teachers.document.render.display.PageRenderer;
 import fr.clementgre.pdf4teachers.interfaces.windows.MainWindow;
 import fr.clementgre.pdf4teachers.interfaces.windows.language.TR;
 import fr.clementgre.pdf4teachers.interfaces.windows.log.Log;
@@ -201,13 +200,35 @@ public class QuestionView extends BorderPane {
     /** Same path as typing in the Grades tab: GradeElement registers the undo action. Clamped to [0, total]. */
     private void setGrade(DoubleUnaryOperator change){
         if(shown == null) return;
-        if(shown.getValue() == -1 && !shown.isAlwaysVisible()){
-            // The default place (last mouse position on the copy), without the select() that moves the focus to the Grades tab
-            int last = MainWindow.mainScreen.document.getLastCursorOverPage();
-            PageRenderer page = last != -1 ? MainWindow.mainScreen.document.getPage(last) : shown.getPage();
-            shown.nextRealYToUse = Math.max(1, page.getNewElementYOnGrid());
+        // A new grade goes next to the answer read, else below the grades of its page: the mouse is not on the hidden copy
+        boolean place = shown.getValue() == -1 && !shown.isAlwaysVisible();
+        int page = shown.getPageNumber(), y = 1;
+        if(place){
+            CopyReadings.Entry entry = readings.get(path);
+            if(entry != null && entry.page() >= 0 && entry.page() < MainWindow.mainScreen.document.getPagesNumber()){
+                page = entry.page();
+                y = Math.max(1, (int) (entry.top() * Element.GRID_HEIGHT));
+            }else y = belowLowestGrade(page);
+            shown.nextRealYToUse = y; // non-zero: the value listener skips select(), which moves the focus to the Grades tab
         }
         double value = shown.getValue() == -1 ? 0 : shown.getValue();
         shown.setValue(Math.clamp(change.applyAsDouble(value), 0, Math.max(0, shown.getTotal())));
+        if(place){
+            // The value listener used the mouse page and X: set them again
+            shown.nextRealYToUse = 0;
+            if(shown.getPageNumber() != page) shown.switchPage(page);
+            shown.setRealX((int) (Element.GRID_WIDTH * 0.05));
+            shown.setRealY(y);
+        }
+    }
+
+    /** Just below the lowest grade placed on the page, or the top of the page. */
+    private int belowLowestGrade(int page){
+        double y = 1;
+        for(Element element : MainWindow.mainScreen.document.getPage(page).getElements()){
+            if(element instanceof GradeElement other && other != shown && other.isFilled())
+                y = Math.max(y, other.getRealY() + (double) other.getRealHeight() + Element.GRID_HEIGHT * 0.005);
+        }
+        return (int) Math.min(y, Element.GRID_HEIGHT * 0.97);
     }
 }
