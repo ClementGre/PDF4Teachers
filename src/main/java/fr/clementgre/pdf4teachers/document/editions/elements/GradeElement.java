@@ -402,9 +402,12 @@ public class GradeElement extends Element {
     
     public static void readYAMLDataAndCreate(HashMap<String, Object> data, boolean upscaleGrid){
         GradeElement element = readYAMLDataAndGive(data, true, upscaleGrid);
-        
-        if(MainWindow.mainScreen.document.getPagesNumber() > element.getPageNumber())
-            MainWindow.mainScreen.document.getPage(element.getPageNumber()).addElement(element, false, UType.NO_UNDO);
+
+        // A scale copied from a longer copy: keep the line on the last page, or it would vanish from the scale at the next save
+        int pages = MainWindow.mainScreen.document.getPagesNumber();
+        if(pages == 0) return;
+        if(element.getPageNumber() >= pages) element.setPage(pages - 1);
+        MainWindow.mainScreen.document.getPage(element.getPageNumber()).addElement(element, false, UType.NO_UNDO);
     }
     
     
