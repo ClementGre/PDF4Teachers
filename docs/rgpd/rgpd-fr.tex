@@ -1,0 +1,118 @@
+% Compilation : lualatex rgpd-fr.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\setlist[itemize]{label=\textbullet}
+% Straight quotes in the PDF, not two closing quotes
+\newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\title{PDF4Teachers : correction assistée et protection des données}
+\author{Note pour le chef d'établissement et le délégué à la protection des données}
+\date{Version 1.4.4-edu.3}
+
+\begin{document}
+\maketitle
+
+La correction assistée, activée par l'enseignant dans les réglages, propose notes, remarques et appréciations d'une copie à l'aide d'un modèle de langage compatible OpenAI.
+
+\section{Prérequis : pseudonymiser les copies au scan}
+
+Au scan, le nom de l'élève est remplacé par un code ; l'établissement conserve la table de correspondance hors du poste de correction et du service d'IA. Le logiciel ne masque rien et ne peut vérifier l'absence de nom ; ses messages rappellent cette étape avant chaque envoi.
+
+La pseudonymisation réduit le risque sans faire sortir le traitement du RGPD : l'écriture et le contenu peuvent identifier l'élève.
+
+\section{Données envoyées}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Donnée & Précisions \\
+\midrule
+Pages de la copie & Toutes les pages, en JPEG niveaux de gris, 300 DPI. \\
+Corrigé & Texte extrait du PDF choisi par l'enseignant. \\
+Barème & Intitulé et points de chaque question. \\
+Consignes de correction & Fichier texte facultatif de l'enseignant. \\
+Copie de référence (mode lot) & Notes et remarques de la copie corrigée par l'enseignant, jointes à chaque autre copie. \\
+\bottomrule
+\end{tabularx}
+
+Une remarque de la copie de référence peut contenir un prénom saisi par l'enseignant, non pseudonymisé ; le logiciel demande de le vérifier avant le lot.
+
+En mode deux modèles (réglage \q{Modèle de lecture}), un premier appel transcrit les images, un second note le texte ; les deux partent à la même adresse.
+
+\section{Destinataires}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Configuration & Destinataire des données \\
+\midrule
+Modèle local (Ollama sur le poste) & Aucun : configuration la plus protectrice. \\
+llm-proxy sur un serveur de l'établissement & Ce serveur, puis le service d'IA vers lequel il relaie (Albert par exemple). \\
+Albert appelé directement & Albert, service d'IA de la DINUM. \\
+\bottomrule
+\end{tabularx}
+
+Sur le poste, le logiciel ne garde dans son dossier de données que les fichiers d'édition (notes, textes, positions) et de lecture (transcription), sans journaliser les échanges.
+
+La clé d'API est chiffrée sur le disque (AES-GCM) par une clé rangée dans un fichier séparé lisible par le seul utilisateur. Elle ne part qu'en https ou vers le poste.
+
+\section{Contrôle humain}
+
+\begin{itemize}
+  \item Les notes restent proposées jusqu'au clic de l'enseignant sur \q{Valider la correction} (onglet Notes), y compris en mode lot ; les modifier à la main ne vaut pas validation.
+  \item Une copie à valider porte une icône dans l'onglet Fichiers.
+  \item Les exports CSV et PDF refusent les copies à valider, sans dérogation.
+\end{itemize}
+
+\section{Analyse d'impact (AIPD)}
+
+La CNIL juge une AIPD en principe nécessaire pour un traitement concernant des mineurs.
+
+\begin{itemize}
+  \item finalité : aide à la correction, la note restant décidée par l'enseignant ;
+  \item personnes concernées : élèves, en majorité mineurs ;
+  \item données : copies pseudonymisées, notes et appréciations proposées ;
+  \item mesures : pseudonymisation au scan, modèle local ou serveur de l'établissement, chiffrement de la clé, validation obligatoire avant export, fonction désactivée par défaut ;
+  \item risques résiduels : réidentification, conservation des requêtes par le service d'IA, erreurs du modèle.
+\end{itemize}
+
+Points à vérifier hors du logiciel :
+
+\begin{itemize}
+  \item ce que llm-proxy journalise, et pendant combien de temps ;
+  \item la durée de conservation des requêtes par Albert, à demander à la DINUM ;
+  \item la qualification selon le règlement européen sur l'IA, qui classe à haut risque l'évaluation des acquis d'apprentissage (annexe III, point 3 b), sauf dérogation de l'article 6, paragraphe 3 (tâche préparatoire à une évaluation humaine), si l'enseignant valide chaque note. L'analyse et les dates d'application, à vérifier sur EUR-Lex, relèvent du DPO académique.
+\end{itemize}
+
+\section{Mention d'information pour les familles}
+
+Les passages entre crochets sont à compléter.
+
+\begin{quote}
+\textbf{Correction assistée des copies}
+
+\textit{Responsable du traitement :} [nom de l'établissement], représenté par son chef d'établissement, [adresse].
+
+\textit{Délégué à la protection des données :} [nom, adresse électronique].
+
+\textit{Finalité :} aider les enseignants à corriger les copies. Un outil d'intelligence artificielle propose des notes et des remarques ; l'enseignant les vérifie et les valide avant toute utilisation.
+
+\textit{Base légale :} mission d'intérêt public (article 6, paragraphe 1, point e du RGPD).
+
+\textit{Données :} copies scannées dont le nom de l'élève est remplacé par un code, la correspondance restant dans l'établissement.
+
+\textit{Destinataires :} les enseignants de l'élève ; [modèle sur le poste, serveur de l'établissement ou service Albert de l'État].
+
+\textit{Durée de conservation :} [à compléter].
+
+\textit{Vos droits :} vous pouvez accéder aux données de votre enfant, les faire rectifier et vous opposer à leur traitement en écrivant au délégué à la protection des données. Vous pouvez adresser une réclamation à la CNIL (\url{https://www.cnil.fr}).
+\end{quote}
+
+\end{document}

@@ -1,0 +1,118 @@
+% Build: lualatex rgpd-en.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[english]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\setlist[itemize]{label=\textbullet}
+% Straight quotes in the PDF, not two closing quotes
+\newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\title{PDF4Teachers: assisted grading and data protection}
+\author{Notes for the school head and the data protection officer}
+\date{Version 1.4.4-edu.3}
+
+\begin{document}
+\maketitle
+
+Assisted grading, which the teacher turns on in the settings, uses an OpenAI-compatible language model to propose the grades, remarks and comment of a copy.
+
+\section{Prerequisite: pseudonymize the copies when scanning}
+
+When the copies are scanned, a code replaces the student's name; the school keeps the table that maps codes to names away from the grading computer and from the AI service. The app masks nothing and cannot check that a page shows no name; its messages recall this step before each sending.
+
+Pseudonymization lowers the risk, but the GDPR still applies: the handwriting and the content can identify the student.
+
+\section{Data sent}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Data & Details \\
+\midrule
+Copy pages & All pages, as grayscale JPEG, 300 DPI. \\
+Answer key & Text extracted from the PDF chosen by the teacher. \\
+Grade scale & Name and points of each question. \\
+Grading instructions & Optional text file written by the teacher. \\
+Reference copy (batch mode) & Grades and remarks of the copy graded by the teacher, sent with each other copy. \\
+\bottomrule
+\end{tabularx}
+
+A remark on the reference copy may contain a first name typed by the teacher, which the scan does not pseudonymize; the app asks the teacher to check it before the batch.
+
+In two-model mode (\q{Reading model} setting), a first call transcribes the images and a second one grades the text; both go to the same address.
+
+\section{Recipients}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Setup & Recipient of the data \\
+\midrule
+Local model (Ollama on the computer) & None: the most protective setup. \\
+llm-proxy on a school server & That server, then the AI service it forwards to (Albert, for example). \\
+Albert called directly & Albert, the AI service of the DINUM (French state digital agency). \\
+\bottomrule
+\end{tabularx}
+
+On the computer, the app keeps only the edit files (grades, texts, positions) and the reading files (transcription) in its data folder. It does not log the exchanges.
+
+The API key is encrypted on disk (AES-GCM) with a key stored in a separate file that only the user can read. The app sends it only over https or to the computer itself.
+
+\section{Human oversight}
+
+\begin{itemize}
+  \item Grades stay proposed until the teacher clicks \q{Validate the grading} in the Grades tab, in batch mode too; editing them by hand does not validate them.
+  \item A copy to validate shows an icon in the Files tab.
+  \item The CSV and PDF exports refuse copies to validate, with no way around it.
+\end{itemize}
+
+\section{Data protection impact assessment (DPIA)}
+
+The CNIL, the French data protection authority, considers a DPIA required in principle when the processing concerns minors.
+
+\begin{itemize}
+  \item purpose: help with grading, the teacher keeping the final say on each grade;
+  \item data subjects: students, mostly minors;
+  \item data: pseudonymized copies, proposed grades and comments;
+  \item measures: pseudonymization when scanning, local model or school server, encrypted key, validation required before export, feature off by default;
+  \item remaining risks: re-identification, storage of the requests by the AI service, model errors.
+\end{itemize}
+
+To check outside the app:
+
+\begin{itemize}
+  \item what llm-proxy logs, and for how long;
+  \item how long Albert keeps the requests, to ask the DINUM;
+  \item the status under the EU AI Act, which lists the evaluation of learning outcomes as high risk (Annex III, point 3(b)), unless the exemption of Article 6(3) applies (preparatory task for a human assessment) because the teacher validates each grade. The analysis and the application dates, to check on EUR-Lex, are for the DPO of the académie (regional education authority).
+\end{itemize}
+
+\section{Information notice for families}
+
+Fill in the text between brackets.
+
+\begin{quote}
+\textbf{Assisted grading of copies}
+
+\textit{Controller:} [name of the school], represented by its head, [address].
+
+\textit{Data protection officer:} [name, email address].
+
+\textit{Purpose:} to help teachers grade the copies. An artificial intelligence tool proposes grades and remarks; the teacher checks and validates them before any use.
+
+\textit{Legal basis:} task carried out in the public interest (GDPR, Article 6(1)(e)).
+
+\textit{Data:} scanned copies on which a code replaces the student's name. The table matching codes to names stays at the school.
+
+\textit{Recipients:} the student's teachers; [model on the computer, school server or the French state's Albert service].
+
+\textit{Retention period:} [to fill in].
+
+\textit{Your rights:} you can access your child's data, have it corrected and object to its processing by writing to the data protection officer. You can lodge a complaint with the CNIL (\url{https://www.cnil.fr}).
+\end{quote}
+
+\end{document}
