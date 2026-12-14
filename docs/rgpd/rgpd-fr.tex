@@ -60,11 +60,11 @@ Licence Apache 2.0\\
 \clearpage
 \sautSectionfalse
 
-La correction assistée, activée par l'enseignant dans les réglages, propose notes, remarques et appréciations d'une copie à l'aide d'un modèle de langage compatible OpenAI.
+L'enseignant active la correction assistée dans les réglages ; elle propose alors les notes, les remarques et l'appréciation d'une copie à l'aide d'un modèle de langage compatible OpenAI.
 
 \section{Prérequis : pseudonymiser les copies au scan}
 
-Au scan, le nom de l'élève est remplacé par un code ; l'établissement conserve la table de correspondance hors du poste de correction et du service d'IA. Le logiciel ne masque rien et ne peut vérifier l'absence de nom ; ses messages rappellent cette étape avant chaque envoi.
+Au scan, l'établissement remplace le nom de l'élève par un code et conserve la table de correspondance hors du poste de correction et du service d'IA. Le logiciel ne masque rien et ne peut vérifier l'absence de nom ; ses messages rappellent cette étape avant chaque envoi.
 
 La pseudonymisation réduit le risque, mais des données pseudonymisées restent des données personnelles \parencite[considérant 26, p.~5]{rgpd} : l'écriture et le contenu peuvent identifier l'élève.
 
@@ -100,14 +100,14 @@ Albert appelé directement & Albert, service d'IA de la DINUM. \\
 
 Sur le poste, le logiciel ne garde dans son dossier de données que les fichiers d'édition (notes, textes, positions) et de lecture (transcription), sans journaliser les échanges.
 
-La clé d'API est chiffrée sur le disque (AES-GCM) par une clé rangée dans un fichier séparé lisible par le seul utilisateur. Elle ne part qu'en https ou vers le poste.
+Le logiciel chiffre la clé d'API sur le disque (AES-GCM) avec une clé rangée dans un fichier séparé, lisible par le seul utilisateur, et ne l'envoie qu'en https ou vers le poste.
 
 \section{Contrôle humain}
 
 \begin{itemize}
   \item À l'activation, une fenêtre rappelle les conditions d'utilisation et ouvre cette note. En cliquant sur \q{J'ai compris, activer}, l'enseignant s'engage à utiliser la fonction sous la responsabilité du responsable de traitement et selon ses consignes.
   \item Les notes restent proposées jusqu'au clic de l'enseignant sur \q{Valider la correction} (onglet Notes), y compris en mode lot ; les modifier à la main ne vaut pas validation.
-  \item Une copie à valider porte une icône dans l'onglet Fichiers.
+  \item L'onglet Fichiers signale chaque copie à valider par une icône.
   \item Les exports CSV et PDF refusent les copies à valider, sans dérogation.
 \end{itemize}
 
@@ -134,7 +134,7 @@ Points à vérifier hors du logiciel :
 \clearpage
 \section{Mention d'information pour les familles}
 
-Les passages entre crochets sont à compléter.
+Complétez les passages entre crochets avant de diffuser la mention.
 
 \begin{quote}
 \textbf{Correction assistée des copies}
@@ -147,7 +147,7 @@ Les passages entre crochets sont à compléter.
 
 \textit{Base légale :} mission d'intérêt public (article 6, paragraphe 1, point e du RGPD).
 
-\textit{Données :} copies scannées dont le nom de l'élève est remplacé par un code, la correspondance restant dans l'établissement.
+\textit{Données :} copies scannées ; l'établissement remplace le nom de l'élève par un code et garde seul la correspondance.
 
 \textit{Destinataires :} les enseignants de l'élève ; [modèle sur le poste, serveur de l'établissement ou service Albert de l'État].
 
