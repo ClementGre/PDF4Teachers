@@ -20,6 +20,9 @@
   <img src="https://raw.githubusercontent.com/ClementGre/PDF4Teachers/master/images/banner-flat.png" alt="Logo" width="690"/><br/>
 </p>
 
+**Assisted grading and data protection (GDPR):** notes for school heads and data protection officers,
+[in French](docs/rgpd/rgpd-fr.pdf) and [in English](docs/rgpd/rgpd-en.pdf).
+
 #### Shortcuts : &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Before opening new issue, see :
 
 [![License](https://img.shields.io/badge/Licence-Apache%20Licence%202.0-red?label=Read%20license)](LICENSE)
@@ -92,6 +95,10 @@ Off by default, enabled in the settings. An OpenAI-compatible model proposes the
 the open copy. Once the teacher has checked one copy, the model grades the copies of the same folder that have no
 grades, using it as the reference. The copy pages are sent to the address set in the settings. They must not show the
 student's name: pseudonymize the copies when scanning them.
+
+The model's grades stay proposed until the teacher clicks "Validate the grading" in the Grades tab. The CSV and PDF
+exports refuse copies not yet validated. Data protection notes for school heads and data protection officers:
+[French](docs/rgpd/rgpd-fr.pdf), [English](docs/rgpd/rgpd-en.pdf).
 
 We recommend [llm-proxy](https://codeberg.org/jbousquie/llm-proxy) in front of Albert, the French state AI service:
 

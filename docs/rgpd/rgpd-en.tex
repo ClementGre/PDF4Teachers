@@ -1,0 +1,163 @@
+% !TeX TS-program = lualatex
+% docs/rgpd/rgpd-en.tex
+%
+% GDPR notes on assisted grading, for the school head and the DPO.
+% Build: three lualatex passes, then check for overflows.
+%   cd docs/rgpd && for p in 1 2 3; do lualatex -interaction=nonstopmode rgpd-en.tex; done
+%   grep -c "Overfull" rgpd-en.log     % must print 0
+
+\documentclass[a4paper, 11pt]{article}
+
+\newcommand{\titre}{PDF4Teachers}
+\newcommand{\sousTitre}{Assisted grading and data protection}
+\newcommand{\version}{v1.4.4-edu.3}
+\newcommand{\auteur}{O. Booklage}
+\newcommand{\projet}{PDF4Teachers}
+\newcommand{\langue}{english}
+\newcommand{\sur}{of}
+
+\usepackage{preambule}
+\addbibresource{rgpd-en.bib}
+
+\begin{document}
+
+%
+% Title page
+%
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+\includegraphics[width=3.5cm]{logo.png}
+
+\vspace{1.5cm}
+{\Huge\bfseries \titre\par}
+\vspace{0.6cm}
+{\Large \sousTitre\par}
+
+\vspace{2cm}
+\rule{0.6\textwidth}{0.4pt}
+
+\vspace{0.8cm}
+{\large Version \version\par}
+\vspace{0.6cm}
+{\large Notes for the school head and the DPO\par}
+\vspace{0.4cm}
+{\large \today\par}
+
+\vfill
+{\footnotesize Data protection\\
+Licence Apache 2.0\\
+\url{https://github.com/obook/PDF4Teachers}}
+\vspace{1cm}
+\end{titlepage}
+
+\thispagestyle{plain}
+\tableofcontents
+
+% Short sections: no page break between them.
+\clearpage
+\sautSectionfalse
+
+Assisted grading, which the teacher turns on in the settings, uses an OpenAI-compatible language model to propose the grades, remarks and comment of a copy.
+
+\section{Prerequisite: pseudonymize the copies when scanning}
+
+When the copies are scanned, a code replaces the student's name; the school keeps the table that maps codes to names away from the grading computer and from the AI service. The app masks nothing and cannot check that a page shows no name; its messages recall this step before each sending.
+
+Pseudonymization lowers the risk, but pseudonymized data remain personal data \parencite[recital 26, p.~5]{rgpd}: the handwriting and the content can identify the student.
+
+\section{Data sent}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Data & Details \\
+\midrule
+Copy pages & All pages, as grayscale JPEG, 300 DPI. \\
+Answer key & Text extracted from the PDF chosen by the teacher. \\
+Grade scale & Name and points of each question. \\
+Grading instructions & Optional text file written by the teacher. \\
+Reference copy (batch mode) & Grades and remarks of the copy graded by the teacher, sent with each other copy. \\
+\bottomrule
+\end{tabularx}
+
+A remark on the reference copy may contain a first name typed by the teacher, which the scan does not pseudonymize; the app asks the teacher to check it before the batch.
+
+In two-model mode (\q{Reading model} setting), a first call transcribes the images and a second one grades the text; both go to the same address.
+
+\section{Recipients}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Setup & Recipient of the data \\
+\midrule
+Local model (Ollama on the computer) & None: the most protective setup. \\
+llm-proxy on a school server & That server, then the AI service it forwards to (Albert, for example). \\
+Albert called directly & Albert, the AI service of the DINUM (French state digital agency). \\
+\bottomrule
+\end{tabularx}
+
+On the computer, the app keeps only the edit files (grades, texts, positions) and the reading files (transcription) in its data folder. It does not log the exchanges.
+
+The API key is encrypted on disk (AES-GCM) with a key stored in a separate file that only the user can read. The app sends it only over https or to the computer itself.
+
+\section{Human oversight}
+
+\begin{itemize}
+  \item Grades stay proposed until the teacher clicks \q{Validate the grading} in the Grades tab, in batch mode too; editing them by hand does not validate them.
+  \item A copy to validate shows an icon in the Files tab.
+  \item The CSV and PDF exports refuse copies to validate, with no way around it.
+\end{itemize}
+
+\section{Data protection impact assessment (DPIA)}
+
+The GDPR requires a DPIA for processing likely to result in a high risk \parencite[Art.~35, p.~53]{rgpd}. Under the Article 29 Working Party guidelines, processing that meets two of their nine criteria requires a DPIA in most cases \parencite[p.~11]{wp248}. Students fall under the criterion of vulnerable data subjects, which names children \parencite[p.~10]{wp248}. Grading copies and using an AI model may fall under the criteria \q{evaluation or scoring} \parencite[p.~9]{wp248} and \q{innovative use} \parencite[p.~10]{wp248}; the DPO decides.
+
+\begin{itemize}
+  \item purpose: help with grading, the teacher keeping the final say on each grade;
+  \item data subjects: students, mostly minors;
+  \item data: pseudonymized copies, proposed grades and comments;
+  \item measures: pseudonymization when scanning, local model or school server, encrypted key, validation required before export, feature off by default;
+  \item remaining risks: re-identification, storage of the requests by the AI service, model errors.
+\end{itemize}
+
+To check outside the app:
+
+\begin{itemize}
+  \item how long the chosen AI service keeps the requests, to ask its operator (for Albert, the DINUM);
+  \item the status under the AI Act. It lists as high risk the AI systems intended to evaluate learning outcomes \parencite[Annex III, point 3(b), p.~127]{ria}. Such a system is not high risk if it poses no significant risk of harm, for instance when it performs a preparatory task to an assessment relevant to these use cases; this exemption never applies when the system performs profiling \parencite[Art.~6(3), p.~54]{ria}. The obligations for Annex III systems apply from 2 December 2027 \parencite[Art.~1, point 40, p.~35]{omnibus}. The analysis is for the DPO of the académie (regional education authority).
+\end{itemize}
+
+% The notice is handed out as is: never split.
+\clearpage
+\section{Information notice for families}
+
+Fill in the text between brackets.
+
+\begin{quote}
+\textbf{Assisted grading of copies}
+
+\textit{Controller:} [name of the school], represented by its head, [address].
+
+\textit{Data protection officer:} [name, email address].
+
+\textit{Purpose:} to help teachers grade the copies. An artificial intelligence tool proposes grades and remarks; the teacher checks and validates them before any use.
+
+\textit{Legal basis:} task carried out in the public interest (GDPR, Article 6(1)(e)).
+
+\textit{Data:} scanned copies on which a code replaces the student's name. The table matching codes to names stays at the school.
+
+\textit{Recipients:} the student's teachers; [model on the computer, school server or the French state's Albert service].
+
+\textit{Retention period:} [to fill in].
+
+\textit{Your rights:} you can access your child's data, have it corrected and object to its processing by writing to the data protection officer. You can lodge a complaint with the CNIL (\url{https://www.cnil.fr}).
+\end{quote}
+
+GDPR articles behind this notice \parencite{rgpd}: 6(1)(e) for the legal basis (p.~36), 13 for the information (p.~40), 15 and 16 for access and rectification (p.~43), 21 for objection (p.~45) and 77 for the complaint (p.~80).
+
+\clearpage
+\printbibliography[heading=bibintoc, title={References}]
+
+\end{document}
