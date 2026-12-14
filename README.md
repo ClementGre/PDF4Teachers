@@ -21,7 +21,7 @@
 </p>
 
 **Assisted grading and data protection (GDPR):** notes for school heads and data protection officers,
-[in French](docs/rgpd/rgpd-fr.pdf) and [in English](docs/rgpd/rgpd-en.pdf).
+[in French](https://raw.githubusercontent.com/obook/PDF4Teachers/master/docs/rgpd/rgpd-fr.pdf) and [in English](https://raw.githubusercontent.com/obook/PDF4Teachers/master/docs/rgpd/rgpd-en.pdf).
 
 #### Shortcuts : &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Before opening new issue, see :
 
@@ -98,7 +98,7 @@ student's name: pseudonymize the copies when scanning them.
 
 The model's grades stay proposed until the teacher clicks "Validate the grading" in the Grades tab. The CSV and PDF
 exports refuse copies not yet validated. Data protection notes for school heads and data protection officers:
-[French](docs/rgpd/rgpd-fr.pdf), [English](docs/rgpd/rgpd-en.pdf).
+[French](https://raw.githubusercontent.com/obook/PDF4Teachers/master/docs/rgpd/rgpd-fr.pdf), [English](https://raw.githubusercontent.com/obook/PDF4Teachers/master/docs/rgpd/rgpd-en.pdf).
 
 We recommend [llm-proxy](https://codeberg.org/jbousquie/llm-proxy) in front of Albert, the French state AI service:
 
