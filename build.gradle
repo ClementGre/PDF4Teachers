@@ -97,6 +97,14 @@ test {
     useJUnitPlatform()
 }
 
+// The GDPR notes, opened from the grading help activation dialog
+processResources {
+    from('docs/rgpd') {
+        include '*.pdf'
+        into 'rgpd'
+    }
+}
+
 def os = org.gradle.internal.os.OperatingSystem.current()
 def aarch64 = System.getProperty("os.arch") == "aarch64"
 

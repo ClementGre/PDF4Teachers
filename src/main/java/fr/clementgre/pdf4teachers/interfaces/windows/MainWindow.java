@@ -5,6 +5,7 @@
 
 package fr.clementgre.pdf4teachers.interfaces.windows;
 
+import fr.clementgre.pdf4teachers.ai.ActivationNotice;
 import fr.clementgre.pdf4teachers.Main;
 import fr.clementgre.pdf4teachers.ai.QuestionView;
 import fr.clementgre.pdf4teachers.datasaving.UserData;
@@ -251,6 +252,7 @@ public class MainWindow extends Stage {
         
         updateCenterTabs(Main.settings.aiEnabled.getValue());
         Main.settings.aiEnabled.valueProperty().addListener((observable, oldValue, newValue) -> updateCenterTabs(newValue));
+        ActivationNotice.install();
     }
     private static void updateCenterTabs(boolean aiEnabled){
         if(aiEnabled){
