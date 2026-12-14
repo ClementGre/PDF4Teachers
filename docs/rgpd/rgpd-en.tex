@@ -17,6 +17,7 @@
 \newcommand{\sur}{of}
 
 \usepackage{preambule}
+\addbibresource{rgpd-en.bib}
 
 \begin{document}
 
@@ -65,7 +66,7 @@ Assisted grading, which the teacher turns on in the settings, uses an OpenAI-com
 
 When the copies are scanned, a code replaces the student's name; the school keeps the table that maps codes to names away from the grading computer and from the AI service. The app masks nothing and cannot check that a page shows no name; its messages recall this step before each sending.
 
-Pseudonymization lowers the risk, but the GDPR still applies: the handwriting and the content can identify the student.
+Pseudonymization lowers the risk, but pseudonymized data remain personal data \parencite[recital 26, p.~5]{rgpd}: the handwriting and the content can identify the student.
 
 \section{Data sent}
 
@@ -111,7 +112,7 @@ The API key is encrypted on disk (AES-GCM) with a key stored in a separate file 
 
 \section{Data protection impact assessment (DPIA)}
 
-The CNIL, the French data protection authority, considers a DPIA required in principle when the processing concerns minors.
+The GDPR requires a DPIA for processing likely to result in a high risk \parencite[Art.~35, p.~53]{rgpd}. Under the Article 29 Working Party guidelines, processing that meets two of their nine criteria requires a DPIA in most cases \parencite[p.~11]{wp248}. Students fall under the criterion of vulnerable data subjects, which names children \parencite[p.~10]{wp248}. Grading copies and using an AI model may fall under the criteria \q{evaluation or scoring} \parencite[p.~9]{wp248} and \q{innovative use} \parencite[p.~10]{wp248}; the DPO decides.
 
 \begin{itemize}
   \item purpose: help with grading, the teacher keeping the final say on each grade;
@@ -124,9 +125,8 @@ The CNIL, the French data protection authority, considers a DPIA required in pri
 To check outside the app:
 
 \begin{itemize}
-  \item what llm-proxy logs, and for how long;
-  \item how long Albert keeps the requests, to ask the DINUM;
-  \item the status under the EU AI Act, which lists the evaluation of learning outcomes as high risk (Annex III, point 3(b)), unless the exemption of Article 6(3) applies (preparatory task for a human assessment) because the teacher validates each grade. The analysis and the application dates, to check on EUR-Lex, are for the DPO of the académie (regional education authority).
+  \item how long the chosen AI service keeps the requests, to ask its operator (for Albert, the DINUM);
+  \item the status under the AI Act. It lists as high risk the AI systems intended to evaluate learning outcomes \parencite[Annex III, point 3(b), p.~127]{ria}. Such a system is not high risk if it poses no significant risk of harm, for instance when it performs a preparatory task to an assessment relevant to these use cases; this exemption never applies when the system performs profiling \parencite[Art.~6(3), p.~54]{ria}. The obligations for Annex III systems apply from 2 December 2027 \parencite[Art.~1, point 40, p.~35]{omnibus}. The analysis is for the DPO of the académie (regional education authority).
 \end{itemize}
 
 \section{Information notice for families}
@@ -152,5 +152,10 @@ Fill in the text between brackets.
 
 \textit{Your rights:} you can access your child's data, have it corrected and object to its processing by writing to the data protection officer. You can lodge a complaint with the CNIL (\url{https://www.cnil.fr}).
 \end{quote}
+
+GDPR articles behind this notice \parencite{rgpd}: 6(1)(e) for the legal basis (p.~36), 13 for the information (p.~40), 15 and 16 for access and rectification (p.~43), 21 for objection (p.~45) and 77 for the complaint (p.~80).
+
+\clearpage
+\printbibliography[heading=bibintoc, title={References}]
 
 \end{document}

@@ -41,6 +41,15 @@
 % Guillemets droits dans le PDF : un " du source deviendrait un guillemet fermant.
 \newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
 
+% Bibliographie APA 7 (biber). Plages de pages avec un tiret simple.
+\usepackage[style=apa, backend=biber]{biblatex}
+\AtBeginDocument{\renewcommand*{\bibrangedash}{-}}
+% Titres de règlement cités sans guillemets courbes, noms sans petites capitales.
+\DeclareFieldFormat[article]{citetitle}{#1}
+\DeclareFieldFormat[article]{title}{#1}
+\DefineBibliographyExtras{french}{\renewcommand*{\mkbibnamefamily}[1]{#1}}
+\DefineBibliographyExtras{english}{\renewcommand*{\bibrangedash}{-}}
+
 %
 % Bibliothèques complémentaires
 %
