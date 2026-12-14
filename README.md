@@ -90,8 +90,8 @@ changes made with PDF tools). You can export the edited document as a new PDF fi
 
 Off by default, enabled in the settings. An OpenAI-compatible model proposes the grades, remarks and appreciation of
 the open copy. Once the teacher has checked one copy, the model grades the copies of the same folder that have no
-grades, using it as the reference. The copy pages, which show the student's name, are sent to the address set in the
-settings.
+grades, using it as the reference. The copy pages are sent to the address set in the settings. They must not show the
+student's name: pseudonymize the copies when scanning them.
 
 We recommend [llm-proxy](https://codeberg.org/jbousquie/llm-proxy) in front of Albert, the French state AI service:
 
