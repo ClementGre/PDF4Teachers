@@ -307,6 +307,7 @@ public class GradingAssistant {
                 page.addElement(text, true, UType.ELEMENT);
             }
         });
+        GradeValidation.markOpenCopy();
         MainWindow.showNotification(AlertIconType.INFORMATION, TR.tr("aiGrading.done", applied[0]), 8);
     }
 

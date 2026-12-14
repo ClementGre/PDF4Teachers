@@ -14,6 +14,7 @@ import fr.clementgre.pdf4teachers.utils.FilesUtils;
 import fr.clementgre.pdf4teachers.utils.StringUtils;
 import fr.clementgre.pdf4teachers.utils.dialogs.alerts.ConfirmAlert;
 import fr.clementgre.pdf4teachers.utils.panes.PaneUtils;
+import fr.clementgre.pdf4teachers.utils.svg.SVGPathIcons;
 import javafx.application.Platform;
 import javafx.event.EventHandler;
 import javafx.event.WeakEventHandler;
@@ -22,11 +23,13 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
@@ -41,6 +44,7 @@ public class FileListCell extends ListCell<File> {
     
     private final ImageView check = new ImageView();
     private final ImageView checkLow = new ImageView();
+    private final Region toValidate = SVGPathIcons.generateImage(SVGPathIcons.PLAIN_STAR, "#e67e00", 0, 12);
     
     private final EventHandler<MouseEvent> onClick = e -> {
         if(e.getButton().equals(MouseButton.PRIMARY) && e.getClickCount() == 2)
@@ -59,6 +63,8 @@ public class FileListCell extends ListCell<File> {
         
         HBox.setMargin(checkLow, new Insets(0, 4, 0, 0));
         HBox.setMargin(check, new Insets(0, 4, 0, 0));
+        HBox.setMargin(toValidate, new Insets(0, 4, 0, 0));
+        Tooltip.install(toValidate, PaneUtils.genToolTip(TR.tr("aiGrading.validate.filesTabTooltip")));
         
         path.setStyle("-fx-font-size: 9;");
         pane.getChildren().addAll(nameBox, path);
@@ -145,7 +151,9 @@ public class FileListCell extends ListCell<File> {
                                     "\n" + stats.graphics() + " " + TR.tr("elements.name.paints") ));
         
         
-                            if(gradeInfo != null || assessmentName != null){
+                            if(Edition.isToValidate(Edition.getEditFile(file))){ // Replaces the checks: the grades are only proposed
+                                nameBox.getChildren().add(toValidate);
+                            }else if(gradeInfo != null || assessmentName != null){
                                 
                                 if((gradeInfo == null || (stats.filledGrades() == stats.grades() && stats.grades() > 0))
                                         && (assessmentName == null || (stats.filledNotations() == stats.skills() && stats.skills() > 0))){ // Edition completed : Green check

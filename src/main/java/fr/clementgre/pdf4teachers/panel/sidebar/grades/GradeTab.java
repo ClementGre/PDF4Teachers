@@ -7,10 +7,12 @@ package fr.clementgre.pdf4teachers.panel.sidebar.grades;
 
 import fr.clementgre.pdf4teachers.Main;
 import fr.clementgre.pdf4teachers.ai.BatchGrading;
+import fr.clementgre.pdf4teachers.ai.GradeValidation;
 import fr.clementgre.pdf4teachers.ai.GradingAssistant;
 import fr.clementgre.pdf4teachers.components.HBoxSpacer;
 import fr.clementgre.pdf4teachers.components.IconButton;
 import fr.clementgre.pdf4teachers.components.IconToggleButton;
+import fr.clementgre.pdf4teachers.document.editions.Edition;
 import fr.clementgre.pdf4teachers.document.editions.elements.GradeElement;
 import fr.clementgre.pdf4teachers.document.editions.undoEngine.UType;
 import fr.clementgre.pdf4teachers.document.render.display.PageRenderer;
@@ -26,6 +28,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -87,8 +90,22 @@ public class GradeTab extends SideTab {
         optionPane.getChildren().addAll(new HBoxSpacer(), lockGradeScale, aiGrading, aiBatch, settings, link, export);
         
         treeView = new GradeTreeView(this);
-        pane.getChildren().addAll(optionPane, treeView);
+        pane.getChildren().addAll(optionPane, toValidateBanner(), treeView);
         
+    }
+    
+    /** Shown while the open copy has AI grades the teacher has not validated. */
+    private static VBox toValidateBanner(){
+        Label text = new Label(TR.tr("aiGrading.validate.banner"));
+        text.setWrapText(true);
+        Button validate = new Button(TR.tr("aiGrading.validate.button"));
+        validate.setOnAction(e -> GradeValidation.validateOpenCopy());
+        VBox banner = new VBox(5, text, validate);
+        banner.setPadding(new Insets(5));
+        banner.setStyle("-fx-background-color: #ffe0b2;");
+        banner.visibleProperty().bind(Edition.toValidateProperty());
+        banner.managedProperty().bind(Edition.toValidateProperty());
+        return banner;
     }
     
     public GradeElement newGradeElementAuto(GradeTreeItem parent){

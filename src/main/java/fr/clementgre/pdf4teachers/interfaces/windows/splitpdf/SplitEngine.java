@@ -166,7 +166,7 @@ public class SplitEngine {
                 elements.add(element);
             }
             ArrayList<Element> sortedElements = GradeElement.sortGradesAlongElements(elements);
-            Edition.simpleSave(Edition.getEditFile(exportPart.output), sortedElements.toArray(new Element[0]));
+            Edition.simpleSave(Edition.getEditFile(exportPart.output), sortedElements.toArray(new Element[0]), Edition.toValidateProperty().get());
         }
         
         Platform.runLater(() -> {
