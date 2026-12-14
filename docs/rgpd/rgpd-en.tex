@@ -1,25 +1,63 @@
-% Build: lualatex rgpd-en.tex
-\documentclass[11pt,a4paper]{article}
-\usepackage{fontspec}
-\usepackage[english]{babel}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
-\setlist{nosep,leftmargin=*}
-\setlist[itemize]{label=\textbullet}
-% Straight quotes in the PDF, not two closing quotes
-\newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.5em}
+% !TeX TS-program = lualatex
+% docs/rgpd/rgpd-en.tex
+%
+% GDPR notes on assisted grading, for the school head and the DPO.
+% Build: three lualatex passes, then check for overflows.
+%   cd docs/rgpd && for p in 1 2 3; do lualatex -interaction=nonstopmode rgpd-en.tex; done
+%   grep -c "Overfull" rgpd-en.log     % must print 0
 
-\title{PDF4Teachers: assisted grading and data protection}
-\author{Notes for the school head and the data protection officer}
-\date{Version 1.4.4-edu.3}
+\documentclass[a4paper, 11pt]{article}
+
+\newcommand{\titre}{PDF4Teachers}
+\newcommand{\sousTitre}{Assisted grading and data protection}
+\newcommand{\version}{v1.4.4-edu.3}
+\newcommand{\auteur}{O. Booklage}
+\newcommand{\projet}{PDF4Teachers}
+\newcommand{\langue}{english}
+\newcommand{\sur}{of}
+
+\usepackage{preambule}
 
 \begin{document}
-\maketitle
+
+%
+% Title page
+%
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+\includegraphics[width=3.5cm]{logo.png}
+
+\vspace{1.5cm}
+{\Huge\bfseries \titre\par}
+\vspace{0.6cm}
+{\Large \sousTitre\par}
+
+\vspace{2cm}
+\rule{0.6\textwidth}{0.4pt}
+
+\vspace{0.8cm}
+{\large Version \version\par}
+\vspace{0.6cm}
+{\large Notes for the school head and the DPO\par}
+\vspace{0.4cm}
+{\large \today\par}
+
+\vfill
+{\footnotesize Data protection\\
+Licence Apache 2.0\\
+\url{https://github.com/obook/PDF4Teachers}}
+\vspace{1cm}
+\end{titlepage}
+
+\thispagestyle{plain}
+\tableofcontents
+
+% Short sections: no page break between them.
+\clearpage
+\sautSectionfalse
 
 Assisted grading, which the teacher turns on in the settings, uses an OpenAI-compatible language model to propose the grades, remarks and comment of a copy.
 

@@ -1,25 +1,63 @@
-% Compilation : lualatex rgpd-fr.tex
-\documentclass[11pt,a4paper]{article}
-\usepackage{fontspec}
-\usepackage[french]{babel}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
-\setlist{nosep,leftmargin=*}
-\setlist[itemize]{label=\textbullet}
-% Straight quotes in the PDF, not two closing quotes
-\newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.5em}
+% !TeX TS-program = lualatex
+% docs/rgpd/rgpd-fr.tex
+%
+% Note RGPD sur la correction assistée, pour le chef d'établissement et le DPO.
+% Compilation : lualatex trois passes, puis contrôle des débordements.
+%   cd docs/rgpd && for p in 1 2 3; do lualatex -interaction=nonstopmode rgpd-fr.tex; done
+%   grep -c "Overfull" rgpd-fr.log     % doit rendre 0
 
-\title{PDF4Teachers : correction assistée et protection des données}
-\author{Note pour le chef d'établissement et le délégué à la protection des données}
-\date{Version 1.4.4-edu.3}
+\documentclass[a4paper, 11pt]{article}
+
+\newcommand{\titre}{PDF4Teachers}
+\newcommand{\sousTitre}{Correction assistée et protection des données}
+\newcommand{\version}{v1.4.4-edu.3}
+\newcommand{\auteur}{O. Booklage}
+\newcommand{\projet}{PDF4Teachers}
+\newcommand{\langue}{french}
+\newcommand{\sur}{sur}
+
+\usepackage{preambule}
 
 \begin{document}
-\maketitle
+
+%
+% Page de garde
+%
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+\includegraphics[width=3.5cm]{logo.png}
+
+\vspace{1.5cm}
+{\Huge\bfseries \titre\par}
+\vspace{0.6cm}
+{\Large \sousTitre\par}
+
+\vspace{2cm}
+\rule{0.6\textwidth}{0.4pt}
+
+\vspace{0.8cm}
+{\large Version \version\par}
+\vspace{0.6cm}
+{\large Note pour le chef d'établissement et le DPO\par}
+\vspace{0.4cm}
+{\large \today\par}
+
+\vfill
+{\footnotesize Protection des données\\
+Licence Apache 2.0\\
+\url{https://github.com/obook/PDF4Teachers}}
+\vspace{1cm}
+\end{titlepage}
+
+\thispagestyle{plain}
+\tableofcontents
+
+% Sections courtes : elles se suivent sans saut de page.
+\clearpage
+\sautSectionfalse
 
 La correction assistée, activée par l'enseignant dans les réglages, propose notes, remarques et appréciations d'une copie à l'aide d'un modèle de langage compatible OpenAI.
 

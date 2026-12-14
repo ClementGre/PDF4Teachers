@@ -1,0 +1,105 @@
+% !TeX TS-program = lualatex
+% docs/rgpd/preambule.sty
+%
+% Préambule des notes RGPD, repris de la documentation de llm-proxy
+% (codeberg.org/jbousquie/llm-proxy, docs/preambule.sty), sans les
+% environnements de code ni les diagrammes.
+%
+% Variables attendues, à définir avant \usepackage{preambule} :
+%   \titre, \sousTitre, \version, \auteur, \projet, \langue (french ou english), \sur
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{preambule}[2026/12/14 Préambule des notes RGPD de PDF4Teachers]
+
+%
+% Géométrie de la page
+%
+\usepackage[a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+%
+% Langue et fonte
+%
+\usepackage[T1]{fontenc}
+\usepackage[\langue]{babel}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage{fourier}
+\else
+  \usepackage{fourier-otf}
+\fi
+
+% Babel français met un tiret cadratin comme puce : tiret simple à tous les niveaux.
+\AtBeginDocument{%
+  \renewcommand{\labelitemi}{\normalfont -}%
+  \renewcommand{\labelitemii}{\normalfont -}%
+  \renewcommand{\labelitemiii}{\normalfont -}%
+  \renewcommand{\labelitemiv}{\normalfont -}%
+}
+
+% Guillemets droits dans le PDF : un " du source deviendrait un guillemet fermant.
+\newcommand{\q}[1]{\textquotedbl #1\textquotedbl}
+
+%
+% Bibliothèques complémentaires
+%
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{../../images/}}
+\usepackage{xcolor}
+\usepackage{lastpage}
+
+%
+% Mise en forme des sections
+%
+\usepackage{sectsty}
+\sectionfont{\fontsize{16}{19}\selectfont\bfseries}
+% Chaque section commence en haut d'une page, sauf après \sautSectionfalse.
+\usepackage{etoolbox}
+\newif\ifsautSection
+\sautSectiontrue
+\pretocmd{\section}{\ifsautSection\clearpage\fi}{}{\PackageWarning{preambule}{pretocmd section echoue}}
+\subsectionfont{\fontsize{13}{16}\selectfont\bfseries}
+
+%
+% En-tête et pied de page
+%
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\normalfont\rmfamily \projet}
+\fancyhead[R]{\normalfont\rmfamily \version}
+\fancyfoot[L]{\normalfont\rmfamily \auteur}
+\fancyfoot[C]{\normalfont\rmfamily Page~\thepage{}~\sur~\pageref*{LastPage}}
+\fancyfoot[R]{\normalfont\rmfamily \today}
+
+%
+% Table des matières, hyperref et métadonnées PDF
+%
+\usepackage{tocloft}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\setlength{\cftbeforesecskip}{4pt}
+
+\usepackage{hyperref}
+\hypersetup{
+  pdftitle  = {\titre},
+  pdfsubject = {\sousTitre},
+  pdfauthor  = {\auteur},
+  pdfproducer = {LaTeX for Linux},
+  pdfcreator  = {LuaLaTeX with TeX Live},
+  colorlinks = true,
+  linkcolor  = black,
+  urlcolor   = blue!60!black,
+  citecolor  = black,
+}
+
+% URLs cassables n'importe où : évite les liens qui dépassent la marge.
+\usepackage{xurl}
+
+% Étirement de dernière chance pour résorber les lignes légèrement trop larges.
+\emergencystretch=3em
