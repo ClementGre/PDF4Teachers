@@ -1,0 +1,163 @@
+% !TeX TS-program = lualatex
+% docs/rgpd/rgpd-fr.tex
+%
+% Note RGPD sur la correction assistée, pour le chef d'établissement et le DPO.
+% Compilation : lualatex trois passes, puis contrôle des débordements.
+%   cd docs/rgpd && for p in 1 2 3; do lualatex -interaction=nonstopmode rgpd-fr.tex; done
+%   grep -c "Overfull" rgpd-fr.log     % doit rendre 0
+
+\documentclass[a4paper, 11pt]{article}
+
+\newcommand{\titre}{PDF4Teachers}
+\newcommand{\sousTitre}{Correction assistée et protection des données}
+\newcommand{\version}{v1.4.4-edu.3}
+\newcommand{\auteur}{O. Booklage}
+\newcommand{\projet}{PDF4Teachers}
+\newcommand{\langue}{french}
+\newcommand{\sur}{sur}
+
+\usepackage{preambule}
+\addbibresource{rgpd-fr.bib}
+
+\begin{document}
+
+%
+% Page de garde
+%
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+\includegraphics[width=3.5cm]{logo.png}
+
+\vspace{1.5cm}
+{\Huge\bfseries \titre\par}
+\vspace{0.6cm}
+{\Large \sousTitre\par}
+
+\vspace{2cm}
+\rule{0.6\textwidth}{0.4pt}
+
+\vspace{0.8cm}
+{\large Version \version\par}
+\vspace{0.6cm}
+{\large Note pour le chef d'établissement et le DPO\par}
+\vspace{0.4cm}
+{\large \today\par}
+
+\vfill
+{\footnotesize Protection des données\\
+Licence Apache 2.0\\
+\url{https://github.com/obook/PDF4Teachers}}
+\vspace{1cm}
+\end{titlepage}
+
+\thispagestyle{plain}
+\tableofcontents
+
+% Sections courtes : elles se suivent sans saut de page.
+\clearpage
+\sautSectionfalse
+
+La correction assistée, activée par l'enseignant dans les réglages, propose notes, remarques et appréciations d'une copie à l'aide d'un modèle de langage compatible OpenAI.
+
+\section{Prérequis : pseudonymiser les copies au scan}
+
+Au scan, le nom de l'élève est remplacé par un code ; l'établissement conserve la table de correspondance hors du poste de correction et du service d'IA. Le logiciel ne masque rien et ne peut vérifier l'absence de nom ; ses messages rappellent cette étape avant chaque envoi.
+
+La pseudonymisation réduit le risque, mais des données pseudonymisées restent des données personnelles \parencite[considérant 26, p.~5]{rgpd} : l'écriture et le contenu peuvent identifier l'élève.
+
+\section{Données envoyées}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Donnée & Précisions \\
+\midrule
+Pages de la copie & Toutes les pages, en JPEG niveaux de gris, 300 DPI. \\
+Corrigé & Texte extrait du PDF choisi par l'enseignant. \\
+Barème & Intitulé et points de chaque question. \\
+Consignes de correction & Fichier texte facultatif de l'enseignant. \\
+Copie de référence (mode lot) & Notes et remarques de la copie corrigée par l'enseignant, jointes à chaque autre copie. \\
+\bottomrule
+\end{tabularx}
+
+Une remarque de la copie de référence peut contenir un prénom saisi par l'enseignant, non pseudonymisé ; le logiciel demande de le vérifier avant le lot.
+
+En mode deux modèles (réglage \q{Modèle de lecture}), un premier appel transcrit les images, un second note le texte ; les deux partent à la même adresse.
+
+\section{Destinataires}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Configuration & Destinataire des données \\
+\midrule
+Modèle local (Ollama sur le poste) & Aucun : configuration la plus protectrice. \\
+llm-proxy sur un serveur de l'établissement & Ce serveur, puis le service d'IA vers lequel il relaie (Albert par exemple). \\
+Albert appelé directement & Albert, service d'IA de la DINUM. \\
+\bottomrule
+\end{tabularx}
+
+Sur le poste, le logiciel ne garde dans son dossier de données que les fichiers d'édition (notes, textes, positions) et de lecture (transcription), sans journaliser les échanges.
+
+La clé d'API est chiffrée sur le disque (AES-GCM) par une clé rangée dans un fichier séparé lisible par le seul utilisateur. Elle ne part qu'en https ou vers le poste.
+
+\section{Contrôle humain}
+
+\begin{itemize}
+  \item Les notes restent proposées jusqu'au clic de l'enseignant sur \q{Valider la correction} (onglet Notes), y compris en mode lot ; les modifier à la main ne vaut pas validation.
+  \item Une copie à valider porte une icône dans l'onglet Fichiers.
+  \item Les exports CSV et PDF refusent les copies à valider, sans dérogation.
+\end{itemize}
+
+\section{Analyse d'impact (AIPD)}
+
+Le RGPD impose une AIPD aux traitements susceptibles d'engendrer un risque élevé \parencite[art.~35, p.~53]{rgpd}. Selon les lignes directrices du groupe de travail Article 29, un traitement qui remplit deux de leurs neuf critères nécessite dans la plupart des cas une AIPD \parencite[p.~13]{wp248}. Les élèves relèvent du critère des personnes vulnérables, qui cite les enfants \parencite[p.~12]{wp248}. La notation des copies et l'usage d'un modèle d'IA peuvent relever des critères \q{évaluation ou notation} \parencite[p.~10]{wp248} et \q{utilisation innovante} \parencite[p.~12]{wp248}, à apprécier par le DPO.
+
+\begin{itemize}
+  \item finalité : aide à la correction, la note restant décidée par l'enseignant ;
+  \item personnes concernées : élèves, en majorité mineurs ;
+  \item données : copies pseudonymisées, notes et appréciations proposées ;
+  \item mesures : pseudonymisation au scan, modèle local ou serveur de l'établissement, chiffrement de la clé, validation obligatoire avant export, fonction désactivée par défaut ;
+  \item risques résiduels : réidentification, conservation des requêtes par le service d'IA, erreurs du modèle.
+\end{itemize}
+
+Points à vérifier hors du logiciel :
+
+\begin{itemize}
+  \item la durée de conservation des requêtes par le service d'IA retenu, à demander à son exploitant (pour Albert, la DINUM) ;
+  \item la qualification selon le règlement sur l'IA. Il classe à haut risque les systèmes destinés à évaluer les acquis d'apprentissage \parencite[annexe III, point 3 b, p.~127]{ria}. Un tel système n'est pas à haut risque s'il ne présente pas de risque important de préjudice, notamment s'il exécute une tâche préparatoire en vue d'une évaluation pertinente ; cette dérogation ne joue jamais en cas de profilage \parencite[art.~6, paragraphe 3, p.~54]{ria}. Les obligations des systèmes de l'annexe III s'appliquent à partir du 2 décembre 2027 \parencite[art.~1, point 40, p.~35]{omnibus}. L'analyse relève du DPO académique.
+\end{itemize}
+
+% La mention se distribue telle quelle : jamais coupée.
+\clearpage
+\section{Mention d'information pour les familles}
+
+Les passages entre crochets sont à compléter.
+
+\begin{quote}
+\textbf{Correction assistée des copies}
+
+\textit{Responsable du traitement :} [nom de l'établissement], représenté par son chef d'établissement, [adresse].
+
+\textit{Délégué à la protection des données :} [nom, adresse électronique].
+
+\textit{Finalité :} aider les enseignants à corriger les copies. Un outil d'intelligence artificielle propose des notes et des remarques ; l'enseignant les vérifie et les valide avant toute utilisation.
+
+\textit{Base légale :} mission d'intérêt public (article 6, paragraphe 1, point e du RGPD).
+
+\textit{Données :} copies scannées dont le nom de l'élève est remplacé par un code, la correspondance restant dans l'établissement.
+
+\textit{Destinataires :} les enseignants de l'élève ; [modèle sur le poste, serveur de l'établissement ou service Albert de l'État].
+
+\textit{Durée de conservation :} [à compléter].
+
+\textit{Vos droits :} vous pouvez accéder aux données de votre enfant, les faire rectifier et vous opposer à leur traitement en écrivant au délégué à la protection des données. Vous pouvez adresser une réclamation à la CNIL (\url{https://www.cnil.fr}).
+\end{quote}
+
+Articles du RGPD repris dans cette mention \parencite{rgpd} : 6, paragraphe 1, point e, pour la base légale (p.~36) ; 13 pour l'information (p.~40) ; 15 et 16 pour l'accès et la rectification (p.~43) ; 21 pour l'opposition (p.~45) ; 77 pour la réclamation (p.~80).
+
+\clearpage
+\printbibliography[heading=bibintoc, title={Références}]
+
+\end{document}

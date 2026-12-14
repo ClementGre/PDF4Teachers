@@ -1,0 +1,10 @@
+Réponses de l'élève (identifiant | ligne | réponse lue) :
+{lecture}
+
+Barème (identifiant | ligne | total) :
+{bareme}
+
+Corrigé :
+{corrige}
+{consignes}
+{reference}

@@ -653,6 +653,7 @@ public class MainScreen extends Pane {
             document.stopDocumentSaver();
             document.close();
             document = null;
+            Edition.toValidateProperty().set(false);
             if(backToFilesTab) SideBar.selectTab(MainWindow.filesTab);
         }
         

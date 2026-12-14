@@ -295,7 +295,9 @@ public class KeyboardShortcuts {
                     }).findFirst();
             
             if(first.isEmpty()){
+                // centerTabs takes the focus when the PDF view is clicked (TabPane mouse behavior)
                 if(Main.window.getScene().getFocusOwner() instanceof SideBar
+                        || Main.window.getScene().getFocusOwner() == MainWindow.centerTabs
                         || Main.window.getScene().getFocusOwner() instanceof Slider
                         || Main.window.getScene().getFocusOwner() instanceof Button
                         || (!(Main.window.getScene().getFocusOwner() instanceof Control)
@@ -315,6 +317,8 @@ public class KeyboardShortcuts {
         scene.setOnKeyPressed(this::processLazyShortcuts);
     }
     public void processLazyShortcuts(KeyEvent e){
+        // The "By question" tab handles its own plain keys: none may act on the hidden copy (page navigation, Delete...)
+        if(MainWindow.centerTabs.getSelectionModel().getSelectedItem() == MainWindow.questionTab) return;
         Optional<ShortcutRecord> first = lazyShortcuts.stream()
                 .filter(entry -> entry.getCombination().match(e))
                 .filter(entry -> {

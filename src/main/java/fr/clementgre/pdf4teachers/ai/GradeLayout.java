@@ -33,8 +33,8 @@ class GradeLayout {
         response.positions().forEach((id, position) -> byGrade.put(leaves.get(id).getCore(), position));
 
         int[] columnY = {(int) (Element.GRID_HEIGHT * 0.03)};
-        // Per page, lowest free y: grades never overlap
-        Map<Integer, Integer> nextFreeY = new HashMap<>();
+        // Grades and remarks never overlap; answers in columns keep their grades beside them
+        FreeSpace space = new FreeSpace();
         // Per exercise, its last located answer
         Map<String, GradingResponse.Position> lastAnswer = new HashMap<>();
         List<GradeElement> unanswered = new ArrayList<>();
@@ -55,13 +55,14 @@ class GradeLayout {
             PageRenderer page = MainWindow.mainScreen.document.getPage(position.page());
             if(core.getPageNumber() != position.page()) core.switchPage(position.page());
             if(!leaf){ // An exercise sits in the margin, one line above its first question
-                core.setRealX(position.beforeStartX(page.toGridX(core.getBoundsWidth())));
-                int y = onPage(Math.max(Math.max(0, position.realY() - lineHeight(core, page)), nextFreeY.getOrDefault(position.page(), 0)), lineHeight(core, page));
+                int width = (int) page.toGridX(core.getBoundsWidth());
+                int x = position.beforeStartX(width);
+                int y = onPage(space.firstFreeY(position.page(), x, x + width, Math.max(0, position.realY() - lineHeight(core, page)), lineHeight(core, page)), lineHeight(core, page));
+                core.setRealX(x);
                 core.setRealY(y);
-                nextFreeY.put(position.page(), y + lineHeight(core, page));
+                space.take(position.page(), x, x + width, y, y + lineHeight(core, page));
                 continue;
             }
-            int y = onPage(Math.max(position.realY(), nextFreeY.getOrDefault(position.page(), 0)), lineHeight(core, page));
             double gradeWidth = page.toGridX(core.getBoundsWidth());
             // A multiple choice line has no global mark: its remark marks each answer
             boolean qcm = response.qcms().containsKey(idByGrade.get(core));
@@ -69,10 +70,12 @@ class GradeLayout {
             int markX = Double.isNaN(position.end())
                     ? (int) Math.max(0, position.beforeStartX(gradeWidth) - GAP - markWidth)
                     : position.afterEndX(markWidth + GAP + gradeWidth);
+            int gradeEnd = (int) (markX + markWidth + GAP + gradeWidth);
+            int y = onPage(space.firstFreeY(position.page(), markX, gradeEnd, position.realY(), lineHeight(core, page)), lineHeight(core, page));
             markAndGrade(core, page, markX, y, markWidth, !qcm);
+            space.take(position.page(), markX, gradeEnd, y, y + lineHeight(core, page));
             String remark = response.remarks().get(idByGrade.get(core));
-            int remarkY = remarkY(position, y + lineHeight(core, page));
-            nextFreeY.put(position.page(), remarkY + remark(page, position.startX(), remarkY, position.x(), remark));
+            placeRemark(space, page, position.startX(), remarkY(position, y + lineHeight(core, page)), position.x(), remark);
             lastAnswer.put(core.getParentPath(), position);
         }
 
@@ -84,12 +87,14 @@ class GradeLayout {
             }
             PageRenderer page = MainWindow.mainScreen.document.getPage(anchor.page());
             if(core.getPageNumber() != anchor.page()) core.switchPage(anchor.page());
-            int y = onPage(nextFreeY.getOrDefault(anchor.page(), anchor.realY()), lineHeight(core, page));
             double markWidth = page.toGridX(markSize(core) * 0.8);
+            int gradeEnd = (int) (anchor.startX() + markWidth + GAP + page.toGridX(core.getBoundsWidth()));
+            int y = onPage(space.firstFreeY(anchor.page(), anchor.startX(), gradeEnd, anchor.realY(), lineHeight(core, page)), lineHeight(core, page));
             markAndGrade(core, page, anchor.startX(), y, markWidth, true);
+            space.take(anchor.page(), anchor.startX(), gradeEnd, y, y + lineHeight(core, page));
             String remark = response.remarks().get(idByGrade.get(core));
             String text = GradingAssistant.pathOf(core) + (remark == null ? "" : " : " + remark);
-            nextFreeY.put(anchor.page(), y + lineHeight(core, page) + remark(page, anchor.startX(), y + lineHeight(core, page), anchor.x(), text));
+            placeRemark(space, page, anchor.startX(), y + lineHeight(core, page), anchor.x(), text);
         }
         
         // Lines already graded before (a new run on the same copy): their grade stays put, but they still get their remark
@@ -101,9 +106,8 @@ class GradeLayout {
             PageRenderer page = MainWindow.mainScreen.document.getPage(pageIndex);
             int x = position != null ? position.startX() : core.getRealX();
             int y = position != null ? remarkY(position, position.realY() + lineHeight(core, page)) : core.getRealY() + lineHeight(core, page);
-            y = Math.max(y, nextFreeY.getOrDefault(pageIndex, 0));
             double startFraction = position != null ? position.x() : x / Element.GRID_WIDTH;
-            nextFreeY.put(pageIndex, y + remark(page, x, y, startFraction, remark.getValue()));
+            placeRemark(space, page, x, y, startFraction, remark.getValue());
         }
     }
 
@@ -130,17 +134,20 @@ class GradeLayout {
         core.setRealY(y);
     }
 
-    /** Writes the remark; returns its height in grid units. */
-    private static int remark(PageRenderer page, int x, int y, double startFraction, String remark){
-        if(remark == null || remark.isBlank()) return 0;
+    /** Writes the remark at the first free place from y down, and marks its box as used. */
+    private static void placeRemark(FreeSpace space, PageRenderer page, int x, int y, double startFraction, String remark){
+        if(remark == null || remark.isBlank()) return;
         double maxWidthPercent = Math.max(15, Math.min(95, (0.99 - startFraction) * 100));
         // Estimate: the text is not laid out yet
         double lineWidth = PageRenderer.PAGE_WIDTH * maxWidthPercent / 100;
         double size = Main.settings.aiRemarkSize.getValue();
-        int lines = (int) Math.max(1, Math.min(4, Math.ceil(remark.length() * size * 0.5 / lineWidth)));
+        double textWidth = remark.length() * size * 0.5;
+        int lines = (int) Math.max(1, Math.min(4, Math.ceil(textWidth / lineWidth)));
         int height = page.toGridY(lines * size * 1.3);
-        page.addElement(new TextElement(x, onPage(y, height), page.getPage(), true, remark, Color.RED, penFont(false, size), maxWidthPercent), true, UType.ELEMENT);
-        return height;
+        int width = (int) page.toGridX(Math.min(lineWidth, textWidth));
+        int placed = onPage(space.firstFreeY(page.getPage(), x, x + width, y, height), height);
+        page.addElement(new TextElement(x, placed, page.getPage(), true, remark, Color.RED, penFont(false, size), maxWidthPercent), true, UType.ELEMENT);
+        space.take(page.getPage(), x, x + width, placed, placed + height);
     }
 
     /** y, moved up so the element stays on the page. */

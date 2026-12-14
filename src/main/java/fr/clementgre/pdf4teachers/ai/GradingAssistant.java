@@ -11,6 +11,7 @@ import fr.clementgre.pdf4teachers.document.editions.undoEngine.UType;
 import fr.clementgre.pdf4teachers.document.render.display.PageRenderer;
 import fr.clementgre.pdf4teachers.interfaces.windows.MainWindow;
 import fr.clementgre.pdf4teachers.interfaces.windows.language.TR;
+import fr.clementgre.pdf4teachers.interfaces.windows.log.Log;
 import fr.clementgre.pdf4teachers.panel.sidebar.grades.GradeTreeItem;
 import fr.clementgre.pdf4teachers.panel.sidebar.grades.GradeTreeView;
 import fr.clementgre.pdf4teachers.utils.dialogs.AlertIconType;
@@ -27,11 +28,15 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
@@ -85,7 +90,9 @@ public class GradingAssistant {
         for(ScaleLine line : lines) totals.put(line.id(), line.total());
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
         File copy = MainWindow.mainScreen.document.getFile();
-        AlbertClient client = newClient();
+        AlbertClient client = newClient(Main.settings.aiModel.getValue());
+        String readModel = Main.settings.aiReadModel.getValue().strip();
+        AlbertClient reader = readModel.isEmpty() ? null : newClient(readModel);
         BackgroundCall.run(loadingText, (cancelled, status) -> {
             showQuotaWaits(client, status);
             String key = PdfMaterial.answerKeyText(answerKey);
@@ -93,20 +100,62 @@ public class GradingAssistant {
             if(cancelled.getAsBoolean()) return null; // Cancelled while rendering: the copy must not be sent
             File rules = instructionsFile();
             String instructions = rules == null ? "" : Files.readString(rules.toPath());
-            String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions, reference),
-                    images.stream().map(PdfMaterial.PageImage::jpeg).toList());
-            return GradingResponse.parse(answer, totals, images.size()).withPagePositions(images.stream().map(PdfMaterial.PageImage::area).toList());
-        }, response -> {
-            apply(leaves, response, eraseFirst);
+            List<PdfMaterial.ImageArea> areas = images.stream().map(PdfMaterial.PageImage::area).toList();
+            if(reader == null){
+                String answer = client.complete(GradingPrompt.system(), GradingPrompt.user(lines, key, images.size(), instructions, reference),
+                        images.stream().map(PdfMaterial.PageImage::jpeg).toList());
+                GradingResponse response = GradingResponse.parse(answer, totals, images.size()).withPagePositions(areas);
+                // No text read, but the answer positions still frame the Par question crops
+                return new Graded(response, new CopyReading(Map.of(), response.positions()));
+            }
+            showQuotaWaits(reader, status);
+            CopyReading reading = read(reader, lines, images).withPagePositions(areas);
+            if(cancelled.getAsBoolean()) return null; // Cancelled between the two calls: nothing is applied
+            status.accept(TR.tr("aiGrading.status.grading"));
+            String answer = client.complete(GradingPrompt.textSystem(),
+                    GradingPrompt.textUser(lines, key, reading.transcript(lines), instructions, reference), List.of());
+            return new Graded(GradingResponse.parse(answer, totals, 0).withPositions(reading.positions()), reading);
+        }, graded -> {
+            apply(leaves, graded.response(), eraseFirst);
+            saveReading(copy, leaves, graded.reading());
             onApplied.run();
         }, onError, onCancel);
+    }
+
+    /** The grades, and what was read: in the single call mode, the answer positions only. */
+    private record Graded(GradingResponse response, CopyReading reading){}
+
+    /** The grades are already applied: a failure here is only logged. */
+    private static void saveReading(File copy, List<GradeTreeItem> leaves, CopyReading reading){
+        Map<String, CopyReadings.Entry> byPath = new HashMap<>();
+        Set<Integer> ids = new HashSet<>(reading.texts().keySet());
+        ids.addAll(reading.positions().keySet());
+        for(int id : ids){
+            String text = reading.texts().getOrDefault(id, "");
+            GradingResponse.Position position = reading.positions().get(id);
+            byPath.put(pathOf(leaves.get(id).getCore()), position == null ? new CopyReadings.Entry(text, -1, 0, 0)
+                    : new CopyReadings.Entry(text, position.page(), position.y(), Double.isNaN(position.bottom()) ? position.y() + 0.05 : Math.max(position.y(), position.bottom())));
+        }
+        try{
+            CopyReadings.save(CopyReadings.fileFor(copy), byPath);
+        }catch(IOException e){
+            Log.e(e);
+        }
+    }
+
+    /** First call of the two-call mode: the vision model reads the handwriting on the images. */
+    private static CopyReading read(AlbertClient reader, List<ScaleLine> lines, List<PdfMaterial.PageImage> images) throws IOException, InterruptedException {
+        Set<Integer> ids = lines.stream().map(ScaleLine::id).collect(Collectors.toSet());
+        String answer = reader.complete(CopyReading.system(), CopyReading.user(lines, images.size()),
+                images.stream().map(PdfMaterial.PageImage::jpeg).toList());
+        return CopyReading.parse(answer, ids, images.size());
     }
 
     /** No grade scale yet: the model reads it from the answer key, the teacher checks it. */
     private static void offerScaleFromAnswerKey(){
         if(!askWithAnswerKey(TR.tr("aiGrading.scale.offer.header"), null, TR.tr("aiGrading.scale.sentTo", Main.settings.aiUrl.getValue()), false, null)) return;
         File answerKey = new File(MainWindow.userData.aiAnswerKeyPath);
-        AlbertClient client = newClient();
+        AlbertClient client = newClient(Main.settings.aiModel.getValue());
         BackgroundCall.run(TR.tr("aiGrading.scale.loading"), (cancelled, status) -> {
                     showQuotaWaits(client, status);
                     return GradeScaleProposal.parse(client.complete(GradeScaleProposal.system(), PdfMaterial.answerKeyText(answerKey), List.of()));
@@ -150,11 +199,11 @@ public class GradingAssistant {
                 LocalTime.now().plus(wait).format(DateTimeFormatter.ofPattern("HH:mm:ss")), String.valueOf(retry), String.valueOf(retries))));
     }
 
-    private static AlbertClient newClient(){
+    private static AlbertClient newClient(String model){
         // The environment variable wins over the stored key
         String key = System.getenv("PDF4TEACHERS_AI_KEY");
         if(key == null || key.isBlank()) key = ((SecretSetting) Main.settings.aiKey).getSecret();
-        return new AlbertClient(Main.settings.aiUrl.getValue(), Main.settings.aiModel.getValue(), key);
+        return new AlbertClient(Main.settings.aiUrl.getValue(), model, key);
     }
 
     static String pathOf(GradeElement core){
@@ -258,6 +307,7 @@ public class GradingAssistant {
                 page.addElement(text, true, UType.ELEMENT);
             }
         });
+        GradeValidation.markOpenCopy();
         MainWindow.showNotification(AlertIconType.INFORMATION, TR.tr("aiGrading.done", applied[0]), 8);
     }
 

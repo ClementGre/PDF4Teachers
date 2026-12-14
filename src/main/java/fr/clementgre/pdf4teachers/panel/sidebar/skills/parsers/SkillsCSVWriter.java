@@ -122,7 +122,7 @@ public class SkillsCSVWriter {
         if(!editDir.exists()) return List.of();
         
         
-        for(File edit : Objects.requireNonNull(editDir.listFiles())){
+        for(File edit : Objects.requireNonNull(editDir.listFiles((dir, name) -> name.endsWith(".yml")))){
             try{
     
                 Element[] elements = Edition.simpleLoad(edit);

@@ -1,0 +1,4 @@
+L'appréciation est celle d'un professeur de lycée sur une copie : ton formel et impersonnel, ni prénom, ni tutoiement,
+ni point d'exclamation, ni encouragement générique. Deux ou trois phrases courtes et factuelles : ce qui est acquis,
+les erreurs principales, puis "À revoir :" suivi des notions précises à retravailler.
+Exemple : "Tableaux bien maîtrisés. Erreurs sur les dictionnaires et les compréhensions. À revoir : parcours avec items(), del."

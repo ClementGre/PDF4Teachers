@@ -45,6 +45,9 @@ public class Edition{
     private final File file;
     private final File editFile;
     private static final BooleanProperty isSave = new SimpleBooleanProperty(true);
+    /** Set by the AI grading: its grades stay proposals, and the copy is not exported, until the teacher validates it. */
+    public static final String TO_VALIDATE_KEY = "aiToValidate";
+    private static final BooleanProperty toValidate = new SimpleBooleanProperty(false);
     
     public Document document;
     
@@ -60,10 +63,12 @@ public class Edition{
         MainWindow.gradeTab.treeView.clearElements(true, false); // Generate root in case of no root in edition
         
         try{
+            toValidate.set(false);
             if(!editFile.exists()) return true; // File does not exist
             Config config = new Config(editFile);
             config.load();
             int versionID = (int) config.getLong("versionID");
+            toValidate.set(config.getBoolean(TO_VALIDATE_KEY));
     
             boolean upscaleGrid = versionID == 0; // Between 1.2.1 and 1.3.0, the grid size was multiplied by 100
             
@@ -160,6 +165,7 @@ public class Edition{
                 config.base.put("images", images);
                 config.base.put("vectors", vectors);
                 config.base.put("skills", skills);
+                if(toValidate.get()) config.base.put(TO_VALIDATE_KEY, true);
                 config.set("versionID", Main.VERSION_ID);
                 config.save();
             }
@@ -249,7 +255,16 @@ public class Edition{
         }
     }
     
+    /** Keeps the copy "to validate" if it was. */
     public static void simpleSave(File editFile, Element[] elements){
+        try{
+            simpleSave(editFile, elements, isToValidate(editFile));
+        }catch(IOException e){
+            Log.eNotified(e);
+        }
+    }
+    
+    public static void simpleSave(File editFile, Element[] elements, boolean toValidate){
         
         try{
             editFile.createNewFile();
@@ -302,6 +317,7 @@ public class Edition{
                 config.base.put("images", images);
                 config.base.put("vectors", vectors);
                 config.base.put("skills", skills);
+                if(toValidate) config.base.put(TO_VALIDATE_KEY, true);
                 config.set("versionID", Main.VERSION_ID);
                 config.save();
             }
@@ -309,6 +325,14 @@ public class Edition{
         }catch(IOException e){
             Log.eNotified(e);
         }
+    }
+    
+    /** Read from the edit file: for the open copy, toValidateProperty is the current state. */
+    public static boolean isToValidate(File editFile) throws IOException{
+        if(!editFile.exists()) return false;
+        Config config = new Config(editFile);
+        config.load();
+        return config.getBoolean(TO_VALIDATE_KEY);
     }
     
     public static int countElements(File editFile) throws Exception{
@@ -410,12 +434,20 @@ public class Edition{
     }
 
     
+    /** What the AI read on a copy (ai.CopyReadings), kept next to its edit file; not ".yml" so the edit scans skip it. */
+    public static final String READINGS_EXTENSION = ".lecture";
+    
     // get YAML file from PDF file
     public static File getEditFile(File pdfFile){
+        return getSideFile(pdfFile, ".yml");
+    }
+    
+    // get a file kept next to the edit file of a PDF file
+    public static File getSideFile(File pdfFile, String extension){
         String namePath = pdfFile.getParentFile().getAbsolutePath().replace(File.separator, "!E!").replace(":", "!P!");
-        String nameName = pdfFile.getName() + ".yml";
-        File editFile = new File(Main.dataFolder + "editions" + File.separator + namePath + "!E!" + nameName);
-        return FilesUtils.toSafePath(editFile);
+        String nameName = pdfFile.getName() + extension;
+        File sideFile = new File(Main.dataFolder + "editions" + File.separator + namePath + "!E!" + nameName);
+        return FilesUtils.toSafePath(sideFile);
     }
     
     // get PDF file from YAML file
@@ -446,7 +478,7 @@ public class Edition{
         
         HashMap<File, File> files = new HashMap<>();
         
-        for(File editFile : Objects.requireNonNull(new File(Main.dataFolder + "editions" + File.separator).listFiles())){
+        for(File editFile : Objects.requireNonNull(new File(Main.dataFolder + "editions" + File.separator).listFiles((dir, name) -> name.endsWith(".yml")))){
             
             File file = getFileFromEdit(editFile);
             
@@ -460,6 +492,7 @@ public class Edition{
     
     public static void clearEdit(File file, boolean confirm){
         if(!confirm || new ConfirmAlert(true, TR.tr("dialog.confirmation.clearEdit.header")).execute()){
+            getSideFile(file, READINGS_EXTENSION).delete(); // a transcript of the student's writing: goes with the edit
             if(MainWindow.mainScreen.getStatus() == MainScreen.Status.OPEN){
                 if(MainWindow.mainScreen.document.getFile().getAbsolutePath().equals(file.getAbsolutePath())){
                     MainWindow.mainScreen.document.edition.clearEdit(false);
@@ -494,6 +527,11 @@ public class Edition{
         
         isSave.set(false);
         MainWindow.footerBar.updateStats();
+    }
+    
+    /** State of the open copy. */
+    public static BooleanProperty toValidateProperty(){
+        return toValidate;
     }
     
     public static BooleanProperty isSaveProperty(){

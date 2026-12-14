@@ -1,0 +1,4 @@
+La copie est envoyée en {images} images, dans l'ordre.
+
+Lignes du barème (identifiant | ligne) :
+{bareme}

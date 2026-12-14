@@ -58,4 +58,30 @@ class GradingPromptTest {
         assertFalse(GradingPrompt.system().contains("bienveillantes"));
         assertFalse(GradingPrompt.system().matches("(?s).*[«»].*"), "straight quotes only");
     }
+    
+    @Test
+    void systemPromptKeepsItsParagraphOrder(){
+        String s = GradingPrompt.system();
+        assertTrue(s.indexOf("Sois strict") < s.indexOf("Pour chaque ligne, indique aussi où commence"));
+        assertTrue(s.indexOf("Pour chaque ligne, indique aussi où commence") < s.indexOf("Pour chaque ligne qui n'a pas tous ses points"));
+        assertTrue(s.indexOf("Réponds uniquement par un objet JSON") < s.indexOf("L'appréciation est celle"));
+    }
+    
+    @Test
+    void textUserKeepsTheInstructionsAndTheReference(){
+        String u = GradingPrompt.textUser(List.of(new ScaleLine(0, "QCM", 4)), "CORRIGÉ", "0 | QCM | A", "Seul le trou est noté.", "0 | QCM | 3 / 4");
+        assertTrue(u.contains("Seul le trou est noté."));
+        assertTrue(u.contains("0 | QCM | 3 / 4"));
+    }
+    
+    @Test
+    void textPromptsSendTheTranscriptAndNoImage(){
+        String u = GradingPrompt.textUser(List.of(new ScaleLine(0, "Ex 1 > a", 1)), "CORRIGÉ", "0 | Ex 1 > a | x = 3", "", "");
+        assertTrue(u.contains("0 | Ex 1 > a | x = 3"));
+        assertFalse(u.contains("images"));
+        assertTrue(GradingPrompt.textSystem().contains("\"qcm\""));
+        assertTrue(GradingPrompt.textSystem().contains("À revoir"));
+        assertFalse(GradingPrompt.textSystem().contains("\"positions\""));
+        assertFalse(GradingPrompt.textSystem().matches("(?s).*[«»].*"), "straight quotes only");
+    }
 }
