@@ -54,8 +54,8 @@ public class Main extends Application {
     public enum Mode {DEV, SNAPSHOT, PRE_RELEASE, RELEASE}
     
     public static final Mode mode = Mode.RELEASE;
-    public static final int VERSION_ID = VersionIds.RL_1_4_4_EDU_2;
-    public static final String VERSION = getVersionName("1.4.4-edu.2", 1);
+    public static final int VERSION_ID = VersionIds.RL_1_4_4_EDU_3;
+    public static final String VERSION = getVersionName("1.4.4-edu.3", 1);
     public static LogLevel logLevel = getLogLevel();
     /****************************************/
     
