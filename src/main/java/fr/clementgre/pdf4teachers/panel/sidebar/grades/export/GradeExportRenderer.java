@@ -7,6 +7,7 @@ package fr.clementgre.pdf4teachers.panel.sidebar.grades.export;
 
 import fr.clementgre.pdf4teachers.document.editions.elements.GradeElement;
 import fr.clementgre.pdf4teachers.document.editions.elements.TextElement;
+import fr.clementgre.pdf4teachers.ai.GradeValidation;
 import fr.clementgre.pdf4teachers.interfaces.windows.MainWindow;
 import fr.clementgre.pdf4teachers.interfaces.windows.language.TR;
 import fr.clementgre.pdf4teachers.interfaces.windows.log.Log;
@@ -55,10 +56,12 @@ public class GradeExportRenderer {
         
     }
     
+    /** Exported files count, or -1 when some copies are still to validate. */
     public int start(){
         if(!getFiles()){
             return exported;
         }
+        if(GradeValidation.refusesExport(files.stream().map(file -> file.file).toList())) return -1;
         
         if(pane.type != 1){
             alreadyExistDialogManager = new AlreadyExistDialogManager(false);

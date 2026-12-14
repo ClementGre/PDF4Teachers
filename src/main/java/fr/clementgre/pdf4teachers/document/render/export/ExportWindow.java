@@ -5,6 +5,7 @@
 
 package fr.clementgre.pdf4teachers.document.render.export;
 
+import fr.clementgre.pdf4teachers.ai.GradeValidation;
 import fr.clementgre.pdf4teachers.Main;
 import fr.clementgre.pdf4teachers.document.editions.Edition;
 import fr.clementgre.pdf4teachers.interfaces.windows.AlternativeWindow;
@@ -247,7 +248,10 @@ public class ExportWindow extends AlternativeWindow<VBox> {
     
     public void startExportation(File directory, String prefix, String suffix, String replaceText, String replaceByText, String customName,
                                  int imagesDPI, boolean onlyEdited, boolean textElements, boolean gradesElements, boolean drawElements, boolean skillElements, boolean excludeOriginalContent){
-        
+        if(GradeValidation.refusesExport(files)){
+            close();
+            return;
+        }
         directory.mkdirs();
         
         AlreadyExistDialogManager alreadyExistDialogManager = new AlreadyExistDialogManager(customName.isEmpty());

@@ -58,6 +58,7 @@ public class GradeExportWindow extends AlternativeWindow<TabPane> {
     
     private void end(int exported, ExportPane pane){
         close();
+        if(exported < 0) return; // Refused, the teacher was told why
         
         String header;
         if(exported == 0) header = TR.tr("exportWindow.dialogs.completed.header.noDocument");
