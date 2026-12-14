@@ -23,8 +23,8 @@ public class BooleanSetting extends Setting<Boolean> {
     public HBox getDefaultEditPane(){
         ToggleSwitch toggle = new ToggleSwitch();
         
-        toggle.setSelected(getValue());
-        toggle.selectedProperty().addListener((observable, oldValue, newValue) -> setValue(newValue));
+        // Both ways: the value may be set back by code (grading help activation cancelled)
+        toggle.selectedProperty().bindBidirectional(value);
         
         return new HBox(toggle);
     }
